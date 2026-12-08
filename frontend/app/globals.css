@@ -17,19 +17,55 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-heading: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-apple: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 140ms;
   --duration-ui: 200ms;
+
+  /* ── SignAction design tokens (RGB channels so Tailwind opacity modifiers work) ── */
+  --c-canvas: 247 247 245;        /* page background */
+  --c-surface: 255 255 255;       /* grouped lists, fields, panels */
+  --c-fill: 118 118 128;          /* control fills, used at low opacity */
+  --c-separator: 60 60 67;        /* hairlines, used at low opacity */
+  --c-label: 17 17 19;            /* primary text */
+  --c-label-secondary: 107 107 112; /* 5.3:1 on white */
+  --c-label-tertiary: 142 142 147;
+  --c-accent: 7 87 232;           /* #0757E8 for text/icons, 5.9:1 on white */
+  --c-accent-fill: 7 87 232;      /* solid buttons with white text, 5.9:1 */
+  --c-accent-fill-pressed: 5 70 190;
+  --c-on-accent: 255 255 255;
+  --c-success: 22 128 61;
+  --c-warning: 178 94 9;
+  --c-danger: 200 30 30;
+  --c-stage: 0 0 0;               /* behind sign videos */
+}
+
+.dark {
+  --c-canvas: 11 11 12;
+  --c-surface: 28 28 30;
+  --c-fill: 118 118 128;
+  --c-separator: 84 84 88;
+  --c-label: 245 245 247;
+  --c-label-secondary: 161 161 166; /* 7.7:1 on canvas */
+  --c-label-tertiary: 110 110 115;
+  --c-accent: 75 139 255;         /* #4B8BFF for text/icons, 6.0:1 on canvas */
+  --c-accent-fill: 7 87 232;      /* same #0757E8 fill: white text stays 5.9:1 */
+  --c-accent-fill-pressed: 5 70 190;
+  --c-on-accent: 255 255 255;
+  --c-success: 74 200 120;
+  --c-warning: 245 170 70;
+  --c-danger: 255 105 97;
+  --c-stage: 0 0 0;
 }
 
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
     scroll-behavior: smooth;
   }
   html,
@@ -55,6 +91,7 @@
   body {
     position: relative;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
   /* Web Interface Guidelines: Touch manipulation & Typography balance */
@@ -76,12 +113,12 @@
 
   /* Apple accessibility: Reduced transparency fallback */
   @media (prefers-reduced-transparency: reduce) {
-    header, nav, aside {
+    .glass-chrome {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: #FAF9F6 !important;
     }
-    .dark header, .dark nav, .dark aside {
+    .dark .glass-chrome {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: #050B14 !important;
@@ -166,7 +203,7 @@
   /* Structural Cards — Apple Cupertino Translucent Glass */
   .sign-card,
   .store-utility-card {
-    @apply bg-white/80 dark:bg-[#07132C]/80 backdrop-blur-2xl text-[#1d1d1f] dark:text-slate-100 border border-black/[0.06] dark:border-white/10 rounded-[28px] sm:rounded-[32px] p-5 sm:p-6 md:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-200 ease-apple;
+    @apply bg-white/80 dark:bg-[#07132C]/80 text-[#1d1d1f] dark:text-slate-100 border border-black/[0.06] dark:border-white/10 rounded-[28px] sm:rounded-[32px] p-5 sm:p-6 md:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-200 ease-apple;
   }
 
   .sign-card-subtle {

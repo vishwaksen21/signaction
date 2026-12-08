@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 dark:bg-[#07132C]/80 backdrop-blur-2xl backdrop-saturate-150 border-t border-slate-200/80 dark:border-white/10 pb-[env(safe-area-inset-bottom,0px)] md:hidden shadow-[0_-4px_24px_rgba(10,25,47,0.06)]"
+      className="glass-chrome fixed bottom-0 left-0 right-0 z-50 bg-white/80 dark:bg-[#07132C]/80 backdrop-blur-2xl backdrop-saturate-150 border-t border-slate-200/80 dark:border-white/10 pb-[env(safe-area-inset-bottom,0px)] md:hidden shadow-[0_-4px_24px_rgba(10,25,47,0.06)]"
     >
       <div className="flex items-center justify-around h-16 px-1.5 max-w-lg mx-auto">
         {navItems.map((item) => {

@@ -31,7 +31,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color,box-shadow] duration-200 ease-apple ${
+      className={`glass-chrome sticky top-0 z-50 w-full pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color,box-shadow] duration-200 ease-apple ${
         scrolled
           ? 'bg-white/80 dark:bg-[#050B14]/80 backdrop-blur-xl backdrop-saturate-150 border-b border-slate-200/80 dark:border-white/10 shadow-[0_4px_24px_rgba(10,25,47,0.04)]'
           : 'bg-white/60 dark:bg-[#050B14]/60 backdrop-blur-lg backdrop-saturate-150 border-b border-transparent'
