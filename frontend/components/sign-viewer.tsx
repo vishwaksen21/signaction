@@ -485,16 +485,16 @@ export function SignViewer({
   if (isYoutube && youtubeVideoId) {
     if (isOffline) {
       return (
-        <div className="w-full h-full flex items-center justify-center bg-[#F4FAFF]/95 dark:bg-[#03133b]/95 p-6 rounded-[20px]">
+        <div className="flex h-full w-full items-center justify-center bg-neutral-900 p-6">
           <div className="text-center space-y-2 max-w-xs">
-            <div className="mx-auto w-10 h-10 rounded-full bg-[#EAF9FF] dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center font-bold text-sm">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white">
               !
             </div>
-            <h4 className="text-sm font-bold text-[#062B5C] dark:text-white">
-              Online sign video unavailable offline
+            <h4 className="text-[0.9375rem] font-semibold text-white">
+              Needs an internet connection
             </h4>
-            <p className="text-xs text-[#60759A] dark:text-slate-400">
-              Connect to the internet for external videos, or re-run translation offline to use bundled ISL fingerspelling.
+            <p className="text-[0.8125rem] text-white/70">
+              This sign plays from YouTube. Connect to the internet to watch it.
             </p>
           </div>
         </div>
@@ -552,16 +552,16 @@ export function SignViewer({
           }}
         />
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#F4FAFF]/95 dark:bg-[#03133b]/95 p-6 rounded-[20px] z-20">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-neutral-900 p-6">
             <div className="text-center space-y-2 max-w-xs">
-              <div className="mx-auto w-10 h-10 rounded-full bg-[#EAF9FF] dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center font-bold text-sm">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white">
                 !
               </div>
-              <h4 className="text-sm font-bold text-[#062B5C] dark:text-white">
+              <h4 className="text-[0.9375rem] font-semibold text-white">
                 Gesture unavailable
               </h4>
-              <p className="text-xs text-[#60759A] dark:text-slate-400">
-                Try another translation or check the available sign assets.
+              <p className="text-[0.8125rem] text-white/70">
+                {loop ? 'This sign video couldn’t be loaded.' : 'This sign video couldn’t be loaded. Skipping to the next sign.'}
               </p>
             </div>
           </div>
@@ -582,16 +582,16 @@ export function SignViewer({
         onLoad={() => setError(null)}
       />
       {error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#F4FAFF]/95 dark:bg-[#03133b]/95 p-6 rounded-[20px] z-20">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-neutral-900 p-6">
           <div className="text-center space-y-2 max-w-xs">
-            <div className="mx-auto w-10 h-10 rounded-full bg-[#EAF9FF] dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center font-bold text-sm">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white">
               !
             </div>
-            <h4 className="text-sm font-bold text-[#062B5C] dark:text-white">
+            <h4 className="text-[0.9375rem] font-semibold text-white">
               Gesture unavailable
             </h4>
-            <p className="text-xs text-[#60759A] dark:text-slate-400">
-              Try another translation or check the available sign assets.
+            <p className="text-[0.8125rem] text-white/70">
+              This sign image couldn’t be loaded.
             </p>
           </div>
         </div>

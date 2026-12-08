@@ -33,6 +33,15 @@ function getApiBase(): string {
   return '';
 }
 
+/**
+ * True when translateText / translateSpeechOnce will run on this device rather than
+ * sending text or audio to the server. Mirrors their first check; used only to tell
+ * the user where their input goes.
+ */
+export function translatesOnDevice(): boolean {
+  return (isNativeApp() && !getApiBase()) || (typeof navigator !== 'undefined' && !navigator.onLine);
+}
+
 export function resolveApiUrl(urlOrPath: string): string {
   const API_BASE = getApiBase();
   const u = (urlOrPath || '').trim();

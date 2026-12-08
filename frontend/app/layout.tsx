@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from '../components/providers';
 import { Navbar } from '../components/navbar';
@@ -6,6 +7,9 @@ import { Footer } from '../components/footer';
 import { BottomNav } from '../components/bottom-nav';
 import { ApkDownloadFab } from '../components/apk-download-fab';
 import { ServiceWorkerRegister } from '../components/sw-register';
+
+// Self-hosted at build time, so it also works offline inside the Android app.
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'SignAction - Sign Language Translator',
@@ -53,7 +57,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-[100dvh] flex flex-col bg-[#FAF9F6] dark:bg-[#050B14] text-[#062B5C] dark:text-slate-100">
         <Providers>
           {/* Top Navigation Bar */}

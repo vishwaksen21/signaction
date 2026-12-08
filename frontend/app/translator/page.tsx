@@ -1,30 +1,38 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Zap,
-  WifiOff,
-  Layers,
-} from 'lucide-react';
-import { TranslatorInput } from '../../components/translator-input';
-import { GestureSequencePlayer } from '../../components/gesture-sequence-player';
-import { TokenChips } from '../../components/token-chips';
+import { motion, MotionConfig } from 'framer-motion';
+import { AlertCircle } from 'lucide-react';
+import { TranslatorComposer } from '../../components/translator/translator-composer';
+import { SignPlayer } from '../../components/translator/sign-player';
+import { Notice } from '../../components/ui/notice';
 import { useTranslateText, useTranslateSpeech } from '../../hooks/use-translate';
 import { translateTextOffline, isOfflineSTTReady } from '../../lib/offline-translate';
+import { translatesOnDevice } from '../../lib/api';
 import { isNativeApk } from '../../lib/platform';
+import { fade } from '../../lib/motion';
 
 export default function TranslatorPage() {
   const [text, setText] = useState('');
+  const [submittedText, setSubmittedText] = useState('');
   const [offlineResult, setOfflineResult] = useState<any>(null);
-  const [activeTokenIndex, setActiveTokenIndex] = useState(0);
   const [isOfflineNetwork, setIsOfflineNetwork] = useState(false);
+  const [onDevice, setOnDevice] = useState(false);
   const [speechReadyOffline, setSpeechReadyOffline] = useState(false);
   const initialQueryHandledRef = useRef(false);
+  const resultsRef = useRef<HTMLElement>(null);
 
   const translateText = useTranslateText();
   const translateSpeech = useTranslateSpeech();
+
+  // On phones the signs sit below the input: bring them into view once a translation starts.
+  const revealResults = useCallback(() => {
+    if (typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() =>
+      resultsRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    );
+  }, []);
 
   const runTextTranslation = useCallback(
     (inputText: string) => {
@@ -32,7 +40,7 @@ export default function TranslatorPage() {
       if (!trimmed) return;
       translateSpeech.reset();
       setOfflineResult(null);
-      setActiveTokenIndex(0);
+      setSubmittedText(trimmed);
       translateText.mutate(
         { text: trimmed },
         {
@@ -49,7 +57,10 @@ export default function TranslatorPage() {
 
   useEffect(() => {
     const native = isNativeApk();
-    const syncNetwork = () => setIsOfflineNetwork(!navigator.onLine);
+    const syncNetwork = () => {
+      setIsOfflineNetwork(!navigator.onLine);
+      setOnDevice(translatesOnDevice());
+    };
     syncNetwork();
     window.addEventListener('online', syncNetwork);
     window.addEventListener('offline', syncNetwork);
@@ -79,15 +90,17 @@ export default function TranslatorPage() {
     };
   }, [runTextTranslation]);
 
-  const handleTranslateText = () => {
-    runTextTranslation(text);
+  const handleSubmitText = (value?: string) => {
+    runTextTranslation(value ?? text);
+    revealResults();
   };
 
   const handleTranslateSpeech = (file: File) => {
     translateText.reset();
     setOfflineResult(null);
-    setActiveTokenIndex(0);
+    setSubmittedText('');
     translateSpeech.mutate({ file });
+    revealResults();
   };
 
   const active = translateSpeech.data ?? translateText.data;
@@ -100,202 +113,83 @@ export default function TranslatorPage() {
     setOfflineResult(null);
   }, []);
 
+  const displayTokens: string[] = active?.tokens ?? offlineResult?.tokens ?? [];
+  const displayGestures: string[] = active?.gestures ?? offlineResult?.gestures ?? [];
+  const transcript = translateSpeech.data?.transcript?.trim() || '';
+  const sourceText = transcript || submittedText;
   const hasResult = Boolean(active || offlineResult);
-  const displayGloss = active?.gloss || offlineResult?.gloss || '';
-  const displayTokens = active?.tokens ?? offlineResult?.tokens ?? [];
-  const displayGestures = active?.gestures ?? offlineResult?.gestures ?? [];
-  const displayInputText = active?.transcript || text;
+  const emptyResult = hasResult && !isLoading && displayGestures.length === 0;
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAF9F6] dark:bg-[#050B14] text-[#0A192F] dark:text-slate-100 py-8 sm:py-14 transition-colors duration-300">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Header & Offline-First Badge */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 pb-2">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_2px_8px_rgba(10,25,47,0.04)] text-xs font-semibold tracking-wider uppercase text-[#0757E8] dark:text-[#12CFF3]">
-              <span className="w-2 h-2 rounded-full bg-[#0757E8] dark:bg-[#12CFF3]" />
-              <span>English → Indian Sign Language</span>
-            </div>
-            <h1 className="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#062B5C] dark:text-white tracking-[-0.03em] leading-tight">
-              Translate to <span className="text-[#0757E8] dark:text-[#12CFF3]">Sign Gestures</span>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-[100dvh] bg-canvas text-label">
+        <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-20">
+          <header className="mb-6 lg:mb-10">
+            <h1 className="text-large-title text-label" style={{ fontSize: 'min(2.125rem, 13vw)' }}>
+              Translate
             </h1>
-            <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 max-w-lg">
-              Convert written English or spoken audio into continuous, grammatically structured Indian Sign Language.
-            </p>
-          </div>
+            <p className="mt-1 text-subhead text-label-secondary">English to Indian Sign Language</p>
+          </header>
 
-          {/* Offline Status Badge */}
-          <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-            {isOfflineNetwork ? (
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/40 text-amber-800 dark:text-amber-300 text-xs font-semibold shadow-2xs self-start sm:self-end">
-                <WifiOff size={13} />
-                <span>Offline Mode Active</span>
-              </div>
-            ) : speechReadyOffline ? (
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs self-start sm:self-end">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>100% Offline Ready</span>
-              </div>
-            ) : (
-              <Link
-                href="/offline-setup"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-800/50 text-[#0757E8] dark:text-[#12CFF3] text-xs font-semibold shadow-2xs hover:bg-blue-100/70 transition-colors self-start sm:self-end"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#0757E8] dark:bg-[#12CFF3]" />
-                <span>Offline Text Ready • Cache Voice AI →</span>
-              </Link>
-            )}
-            <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-              {speechReadyOffline
-                ? 'On-device speech AI & local video assets'
-                : 'Bundled ISL lexicon active; cache voice AI for offline mic'}
-            </p>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
+            <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+              <TranslatorComposer
+                text={text}
+                onTextChange={handleTextChange}
+                onSubmitText={handleSubmitText}
+                onSubmitAudio={handleTranslateSpeech}
+                loading={isLoading}
+                onDevice={onDevice}
+                offline={isOfflineNetwork}
+                voiceReadyOffline={speechReadyOffline}
+              />
+            </div>
+
+            <section ref={resultsRef} aria-label="Signs" className="flex min-w-0 scroll-mt-24 flex-col gap-4">
+              {error && !isLoading && (
+                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={fade}>
+                  <Notice
+                    tone="danger"
+                    icon={<AlertCircle size={16} strokeWidth={1.75} />}
+                    action={
+                      translateText.error && submittedText ? (
+                        <button
+                          type="button"
+                          onClick={() => runTextTranslation(submittedText)}
+                          className="inline-flex min-h-[44px] items-center px-1 font-semibold text-accent"
+                        >
+                          Try again
+                        </button>
+                      ) : null
+                    }
+                  >
+                    <span className="text-label">Couldn’t translate.</span> {error.message}
+                  </Notice>
+                </motion.div>
+              )}
+
+              {emptyResult ? (
+                <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl bg-fill/[0.08] p-6 text-center">
+                  <p className="text-headline text-label">Nothing to sign</p>
+                  <p className="mt-1 max-w-[20rem] text-footnote text-label-secondary">
+                    {sourceText
+                      ? `No signs or letters were found in “${sourceText}”. Only English letters and numbers can be signed.`
+                      : 'No speech was recognised in the recording. Try again closer to the microphone.'}
+                  </p>
+                </div>
+              ) : (
+                <SignPlayer
+                  gestures={displayGestures}
+                  tokens={displayTokens}
+                  sourceText={sourceText}
+                  heard={transcript || undefined}
+                  loading={isLoading}
+                />
+              )}
+            </section>
           </div>
         </div>
-
-        {/* Global Error Banner */}
-        {error && (
-          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-sm flex items-center justify-between gap-3">
-            <span>{error.message}</span>
-            <button
-              onClick={() => { translateText.reset(); translateSpeech.reset(); }}
-              className="text-xs font-bold underline hover:no-underline shrink-0"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* ========================================================================= */}
-        {/* SECTION 1: INPUT CARD                                                     */}
-        {/* ========================================================================= */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <TranslatorInput
-            text={text}
-            onTextChange={handleTextChange}
-            onTranslateText={handleTranslateText}
-            onTranslateSpeech={handleTranslateSpeech}
-            loading={isLoading}
-            error={null}
-          />
-        </motion.div>
-
-        {/* Pipeline Progression Indicator */}
-        {hasResult && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 py-1"
-          >
-            <span className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">English Text</span>
-            <span className="text-[#0757E8]">→</span>
-            <span className="px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] border border-blue-200 dark:border-blue-900">ISL Gloss</span>
-            <span className="text-[#0757E8]">→</span>
-            <span className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">Sign Gestures</span>
-          </motion.div>
-        )}
-
-        {/* ========================================================================= */}
-        {/* SECTION 2: SIGN GLOSS CARD                                                */}
-        {/* ========================================================================= */}
-        <AnimatePresence>
-          {hasResult && displayGloss && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.4 }}
-              className="sign-card"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800 mb-5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center">
-                    <Layers size={16} />
-                  </div>
-                  <h3 className="font-heading text-lg font-bold text-[#062B5C] dark:text-white">
-                    Sign Gloss
-                  </h3>
-                </div>
-                <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">
-                  NLP Grammatical Transformation
-                </span>
-              </div>
-
-              {/* Gloss Display Typography */}
-              <div className="p-6 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
-                <div className="font-mono text-lg sm:text-xl font-bold tracking-wider text-[#062B5C] dark:text-white uppercase leading-relaxed break-words">
-                  {displayGloss}
-                </div>
-                {displayInputText && (
-                  <p className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs text-[#64748B] dark:text-slate-400">
-                    Source text: &ldquo;{displayInputText}&rdquo;
-                  </p>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ========================================================================= */}
-        {/* SECTION 3: TOKEN SECTION                                                  */}
-        {/* ========================================================================= */}
-        <AnimatePresence>
-          {hasResult && displayTokens.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="sign-card"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800 mb-5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center">
-                    <Zap size={16} />
-                  </div>
-                  <h3 className="font-heading text-lg font-bold text-[#062B5C] dark:text-white">
-                    Tokens ({displayTokens.length})
-                  </h3>
-                </div>
-                <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">
-                  Mapped to Sign Database
-                </span>
-              </div>
-
-              {/* Token Chips */}
-              <div className="p-5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-                <TokenChips
-                  tokens={displayTokens}
-                  activeIndex={activeTokenIndex}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ========================================================================= */}
-        {/* SECTION 4: GESTURE PLAYBACK SECTION                                       */}
-        {/* ========================================================================= */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="sign-card"
-        >
-          <GestureSequencePlayer
-            gestures={displayGestures}
-            tokens={displayTokens}
-            onIndexChange={setActiveTokenIndex}
-            loading={isLoading}
-          />
-        </motion.div>
-
       </div>
-    </div>
+    </MotionConfig>
   );
 }
