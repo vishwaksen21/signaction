@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Activity, CheckCircle, XCircle, Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Check, Loader2, Smartphone, X } from 'lucide-react';
+import { PageHero } from '../../components/site/page-hero';
 import Link from 'next/link';
 import { apiHealth } from '../../lib/api';
 import { isNativeApk } from '../../lib/platform';
@@ -41,167 +42,136 @@ export default function ApiStatusPage() {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAF9F6] dark:bg-[#050B14] text-[#0A192F] dark:text-slate-100 py-16 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-      <div className="max-w-2xl mx-auto">
+    <div className="bg-canvas text-label">
+      <PageHero size="compact" eyebrow="Status" title="Service status">
+        Whether this website can reach the SignAction server right now.
+      </PageHero>
 
-        {/* Header */}
-        <div className="text-center mb-10">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_2px_8px_rgba(10,25,47,0.04)] text-xs font-semibold tracking-wider uppercase text-[#0757E8] dark:text-[#12CFF3] mb-5">
-              <span className="w-2 h-2 rounded-full bg-[#0757E8] dark:bg-[#12CFF3]" />
-              <span>Infrastructure Health</span>
-            </div>
-            <h1 className="font-heading font-extrabold text-3xl md:text-5xl tracking-tight text-[#062B5C] dark:text-white mb-3">
-              System & API <span className="text-[#0757E8] dark:text-[#12CFF3]">Status</span>
-            </h1>
-            <p className="text-sm md:text-base text-[#64748B] dark:text-slate-400">
-              Live health monitor and roundtrip latency check for SignAction backend services.
-            </p>
-          </motion.div>
+      <section className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:py-20">
+        <div className="relative overflow-hidden rounded-[2rem] bg-surface p-7 ring-1 ring-separator/10 shadow-[0_30px_60px_-36px_rgba(7,40,110,0.5)] sm:p-10">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={status}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {status === 'loading' && (
+                <div className="flex flex-col items-center gap-3 py-10 text-label-secondary">
+                  <Loader2 size={30} className="animate-spin text-accent" aria-hidden="true" />
+                  <p className="text-subhead">Checking the SignAction server…</p>
+                </div>
+              )}
+
+              {status === 'ok' && (
+                <Result
+                  tone="good"
+                  title="The server is working"
+                  body="Translate and Live on this website will send what you type or say to it, as usual."
+                  detail={latencyMs !== null ? `It replied in ${latencyMs} ms.` : undefined}
+                />
+              )}
+
+              {status === 'standalone' && (
+                <Result
+                  tone="good"
+                  icon={isNative ? 'phone' : 'check'}
+                  title={isNative ? 'The app doesn’t use a server' : 'Working without the server'}
+                  body={
+                    isNative
+                      ? 'In the Android app, text and speech are translated on your phone.'
+                      : 'The server isn’t being used right now, so text is translated in your browser instead.'
+                  }
+                />
+              )}
+
+              {status === 'error' && (
+                <Result
+                  tone="bad"
+                  title="Can’t reach the server"
+                  body="Text is still translated, in your browser instead. Recordings are too, once you’ve set up offline use."
+                  detail={error ?? undefined}
+                  mono
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        {/* Status Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.5 }}
-          className="sign-card p-8 md:p-10 mb-8"
-        >
-          {status === 'loading' && (
-            <div className="flex flex-col items-center py-12">
-              <Loader2 size={36} className="text-[#0757E8] animate-spin mb-4" />
-              <p className="text-[#64748B] dark:text-slate-400 font-semibold text-sm">
-                Checking SignAction services…
-              </p>
-            </div>
-          )}
-
-          {status === 'ok' && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 flex items-center justify-center shrink-0">
-                  <CheckCircle size={24} className="text-emerald-500" />
-                </div>
-                <div>
-                  <h2 className="font-heading text-xl font-bold text-[#062B5C] dark:text-white">
-                    All Systems Operational
-                  </h2>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    FastAPI microservice endpoints and gesture databases are responding normally
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
-                    <Activity size={14} className="text-[#0757E8]" />
-                    Roundtrip Latency
-                  </div>
-                  <div className="font-heading text-3xl font-extrabold text-[#062B5C] dark:text-white">
-                    {latencyMs}<span className="text-base font-normal text-[#64748B] ml-1">ms</span>
-                  </div>
-                </div>
-                <div className="p-5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
-                    <Activity size={14} className="text-emerald-500" />
-                    HTTP Status
-                  </div>
-                  <div className="font-heading text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                    200 OK
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {status === 'standalone' && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/50 flex items-center justify-center shrink-0">
-                  <ShieldCheck size={24} className="text-[#0757E8] dark:text-[#12CFF3]" />
-                </div>
-                <div>
-                  <h2 className="font-heading text-xl font-bold text-[#062B5C] dark:text-white">
-                    {isNative ? 'Native Offline Engine Active' : 'Standalone On-Device Mode Active'}
-                  </h2>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    {isNative
-                      ? 'Running locally inside the Android APK with bundled ISL lexicon and Vosk speech AI'
-                      : 'FastAPI server is not connected; local ISL translation & Vosk speech AI are handling requests'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
-                    <Activity size={14} className="text-[#0757E8]" />
-                    Local Check Latency
-                  </div>
-                  <div className="font-heading text-3xl font-extrabold text-[#062B5C] dark:text-white">
-                    {latencyMs ?? 0}<span className="text-base font-normal text-[#64748B] ml-1">ms</span>
-                  </div>
-                </div>
-                <div className="p-5 rounded-2xl bg-[#FAF9F6] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
-                    <ShieldCheck size={14} className="text-emerald-500" />
-                    Runtime Mode
-                  </div>
-                  <div className="font-heading text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                    100% On-Device
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {status === 'error' && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 flex items-center justify-center shrink-0">
-                  <XCircle size={24} className="text-rose-500" />
-                </div>
-                <div>
-                  <h2 className="font-heading text-xl font-bold text-[#062B5C] dark:text-white">
-                    Backend Service Unreachable
-                  </h2>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Automatic offline fallback mode is currently engaged
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/30 rounded-2xl p-5">
-                <p className="text-xs font-mono text-rose-700 dark:text-rose-400">
-                  {error ?? 'Network connection timeout'}
-                </p>
-              </div>
-
-              <p className="text-xs text-[#64748B] dark:text-slate-400">
-                Note: SignAction is designed offline-first. Even when backend APIs are unreachable, local text translation, speech recognition, and gesture playback function smoothly.
-              </p>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Back Link */}
-        <div className="text-center">
-          <Link
-            href="/translator"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#0757E8] hover:underline uppercase tracking-wider"
-          >
-            <ArrowLeft size={14} />
-            <span>Return to Translator</span>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          <Link href="/translator" className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-headline text-accent focus-ring">
+            Open the translator
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
+          {!isNative && (
+            <Link href="/offline-setup" className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-headline text-accent focus-ring">
+              Set up offline use
+              <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
+          )}
         </div>
-
-      </div>
+      </section>
     </div>
   );
 }
 
+function Result({
+  tone,
+  icon = tone === 'good' ? 'check' : 'x',
+  title,
+  body,
+  detail,
+  mono,
+}: {
+  tone: 'good' | 'bad';
+  icon?: 'check' | 'x' | 'phone';
+  title: string;
+  body: string;
+  detail?: string;
+  mono?: boolean;
+}) {
+  const Icon = icon === 'phone' ? Smartphone : icon === 'check' ? Check : X;
+  const good = tone === 'good';
+  return (
+    <div className="flex flex-col items-center text-center">
+      <span className="relative flex h-20 w-20 items-center justify-center">
+        {good &&
+          [0, 1].map((i) => (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full border-2 border-accent"
+              animate={{ scale: [1, 1.7], opacity: [0.5, 0] }}
+              transition={{ duration: 2.2, delay: i * 1.1, repeat: Infinity, ease: 'easeOut' }}
+            />
+          ))}
+        <motion.span
+          initial={{ scale: 0, rotate: -30 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+          className={
+            good
+              ? 'flex h-20 w-20 items-center justify-center rounded-full bg-accent-fill text-accent-on shadow-[0_18px_36px_-14px_rgba(7,87,232,0.9)]'
+              : 'flex h-20 w-20 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300'
+          }
+        >
+          <Icon size={34} strokeWidth={2.25} aria-hidden="true" />
+        </motion.span>
+      </span>
+      <h2 className="mt-6 text-title-1 text-label">{title}</h2>
+      <p className="mt-2 max-w-md text-body text-label-secondary">{body}</p>
+      {detail && (
+        <p
+          className={
+            mono
+              ? 'mt-5 max-w-full break-words rounded-2xl bg-red-50 px-4 py-3 font-mono text-footnote text-red-700 dark:bg-red-950/30 dark:text-red-300'
+              : 'mt-5 rounded-full bg-tint px-4 py-2 text-subhead font-semibold text-accent'
+          }
+        >
+          {detail}
+        </p>
+      )}
+    </div>
+  );
+}

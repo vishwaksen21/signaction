@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { IS_APP_BUILD } from '../lib/app-build';
+import { PageHero } from './site/page-hero';
 import { cn } from '../lib/utils';
 
 /**
  * The frame around a tool screen (Translate, Live, Dictionary, Settings).
- * Website: a page heading under the site's navigation bar.
+ * Website: the blue page header under the site's navigation bar.
  * App: a native screen whose large title collapses into a small title bar as you scroll,
  * with room left for the tab bar.
  */
@@ -23,15 +25,18 @@ export function PageFrame({
 
   return (
     <div className="min-h-[100dvh] bg-canvas text-label">
-      <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-20">
-        <header className="mb-6 lg:mb-10">
-          <h1 className="text-large-title text-label" style={{ fontSize: 'min(2.125rem, 13vw)' }}>
-            {title}
-          </h1>
-          {subtitle && <p className="mt-1 text-subhead text-label-secondary">{subtitle}</p>}
-        </header>
+      <PageHero size="compact" title={title}>
+        {subtitle}
+      </PageHero>
+      <motion.div
+        // Opacity only: a transform here would trap the dictionary's fixed-position sheet.
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5, delay: 0.15 }}
+        className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pb-20"
+      >
         {children}
-      </div>
+      </motion.div>
     </div>
   );
 }

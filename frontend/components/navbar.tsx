@@ -3,118 +3,123 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '@/lib/theme-context';
-import { Moon, Sun, WifiOff } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { OFFICIAL_APK_DOWNLOAD_URL } from '../lib/platform';
+import { cn } from '../lib/utils';
 
 const links = [
-  { href: '/', label: 'Home' },
   { href: '/translator', label: 'Translate' },
   { href: '/realtime', label: 'Live' },
   { href: '/dictionary', label: 'Dictionary' },
   { href: '/about', label: 'About' },
 ];
 
+/** The website's header. On phones the links fold into a menu; the app has its own tab bar. */
 export function Navbar() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/';
   const { toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // Close the menu after navigating.
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header
-      className={`glass-chrome sticky top-0 z-50 w-full pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color,box-shadow] duration-200 ease-apple ${
-        scrolled
-          ? 'bg-white/80 dark:bg-[#050B14]/80 backdrop-blur-xl backdrop-saturate-150 border-b border-slate-200/80 dark:border-white/10 shadow-[0_4px_24px_rgba(10,25,47,0.04)]'
-          : 'bg-white/60 dark:bg-[#050B14]/60 backdrop-blur-lg backdrop-saturate-150 border-b border-transparent'
-      }`}
+      className={cn(
+        'sticky top-0 z-50 w-full border-b pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color] duration-200',
+        scrolled || menuOpen
+          ? 'glass-chrome border-separator/15 bg-canvas/90 backdrop-blur-xl backdrop-saturate-150'
+          : 'border-transparent bg-canvas'
+      )}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
-        
-        {/* Left: Brand Logo & Wordmark */}
-        <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 group focus-ring rounded-2xl min-w-0">
-          <div className="relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-            <Image
-              src="/logo.png"
-              alt="SignAction Logo"
-              width={48}
-              height={48}
-              className="w-full h-full object-contain select-none drop-shadow-sm"
-              priority
-            />
-          </div>
-          <span className="font-heading font-extrabold text-xl sm:text-2xl lg:text-3xl tracking-tight text-[#062B5C] dark:text-white truncate">
-            Sign<span className="text-[#0757E8] dark:text-[#12CFF3]">Action</span>
-          </span>
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-ring">
+          <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0" priority />
+          <span className="truncate text-[1.0625rem] font-semibold tracking-[-0.01em] text-label">SignAction</span>
         </Link>
 
-        {/* Center: Clean Editorial Nav Links (Tablet & Desktop) */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-9" aria-label="Main Navigation">
-          {links.map((link) => {
-            const isActive =
-              link.href === '/'
-                ? pathname === '/'
-                : pathname === link.href || pathname.startsWith(`${link.href}/`);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative text-sm font-semibold transition-colors py-1.5 ${
-                  isActive
-                    ? 'text-[#0757E8] dark:text-[#12CFF3]'
-                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#062B5C] dark:hover:text-white'
-                }`}
-              >
-                {link.label}
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-line"
-                    className="absolute -bottom-1 left-0 right-0 h-[2.5px] rounded-full bg-[#0757E8] dark:bg-[#12CFF3]"
-                    transition={{ type: 'spring', duration: 0.32, bounce: 0 }}
-                  />
-                )}
-              </Link>
-            );
-          })}
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+              className={cn(
+                'rounded-lg px-3 py-2 text-subhead transition-colors focus-ring',
+                isActive(link.href) ? 'font-semibold text-label' : 'text-label-secondary hover:text-label'
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Right: Offline Setup Shortcut & Dark/Light Mode Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/offline-setup"
-            aria-label="Offline engine setup"
-            title="Offline Setup"
-            className={`w-11 h-11 sm:w-auto sm:px-3.5 sm:h-10 flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors focus-ring ${
-              pathname === '/offline-setup'
-                ? 'bg-[#0757E8] text-white'
-                : 'bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800/70 dark:hover:bg-slate-700 text-[#062B5C] dark:text-slate-200'
-            }`}
+        <div className="ml-auto flex items-center gap-1">
+          <a
+            href={OFFICIAL_APK_DOWNLOAD_URL}
+            download="signaction.apk"
+            className="mr-1 hidden h-9 items-center rounded-full bg-accent-fill px-4 text-footnote font-semibold text-accent-on transition-colors hover:bg-accent-fill-pressed focus-ring sm:inline-flex"
           >
-            <WifiOff size={16} className={pathname === '/offline-setup' ? 'text-white' : 'text-[#0757E8] dark:text-[#12CFF3]'} />
-            <span className="hidden sm:inline">Offline</span>
-          </Link>
-
+            Get the Android app
+          </a>
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-11 h-11 flex items-center justify-center text-[#64748B] hover:text-[#062B5C] dark:text-slate-300 dark:hover:text-white rounded-full bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800/70 dark:hover:bg-slate-700 transition-colors focus-ring"
-            aria-label="Toggle dark/light mode"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-label-secondary transition-colors hover:text-label focus-ring"
+            aria-label="Switch between light and dark"
           >
-            <Sun size={19} className="hidden dark:block text-amber-400" />
-            <Moon size={19} className="block dark:hidden text-[#0757E8]" />
+            <Sun size={19} strokeWidth={1.75} className="hidden dark:block" />
+            <Moon size={19} strokeWidth={1.75} className="block dark:hidden" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-label focus-ring md:hidden"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="site-menu"
+          >
+            {menuOpen ? <X size={22} strokeWidth={1.75} /> : <Menu size={22} strokeWidth={1.75} />}
           </button>
         </div>
-
       </div>
+
+      {menuOpen && (
+        <nav id="site-menu" aria-label="Main" className="border-t border-separator/15 px-4 pb-5 pt-2 md:hidden">
+          <ul>
+            {[{ href: '/', label: 'Home' }, ...links].map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  aria-current={pathname === link.href || (link.href !== '/' && isActive(link.href)) ? 'page' : undefined}
+                  className="flex min-h-[48px] items-center border-b border-separator/10 text-body text-label aria-[current=page]:font-semibold aria-[current=page]:text-accent"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={OFFICIAL_APK_DOWNLOAD_URL}
+            download="signaction.apk"
+            className="mt-4 flex h-12 items-center justify-center rounded-full bg-accent-fill text-headline text-accent-on"
+          >
+            Get the Android app
+          </a>
+        </nav>
+      )}
     </header>
   );
 }

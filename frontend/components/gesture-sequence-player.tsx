@@ -172,8 +172,8 @@ export function GestureSequencePlayer({
       )}
 
       {/* Controls Bar */}
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Previous Button - 44x44px touch target */}
           <button
             onClick={() => {

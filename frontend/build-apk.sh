@@ -58,8 +58,10 @@ trap - EXIT
 
 # Exclude non-app artifacts (self-APK & LaTeX manuscripts) from static output and APK assets
 rm -f out/signaction.apk
+rm -rf out/site   # website-only screenshots
 find out -name "*.tex" -delete 2>/dev/null || true
 rm -f android/app/src/main/assets/public/signaction.apk
+rm -rf android/app/src/main/assets/public/site
 find android/app/src/main/assets/public -name "*.tex" -delete 2>/dev/null || true
 
 echo "=== Step 4: Capacitor sync ==="

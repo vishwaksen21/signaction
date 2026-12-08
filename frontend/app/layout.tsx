@@ -4,8 +4,6 @@ import './globals.css';
 import { Providers } from '../components/providers';
 import { Navbar } from '../components/navbar';
 import { Footer } from '../components/footer';
-import { BottomNav } from '../components/bottom-nav';
-import { ApkDownloadFab } from '../components/apk-download-fab';
 import { ServiceWorkerRegister } from '../components/sw-register';
 import { TabBar } from '../components/app/tab-bar';
 import { IS_APP_BUILD } from '../lib/app-build';
@@ -64,7 +62,8 @@ export default function RootLayout({
         className={
           IS_APP_BUILD
             ? 'min-h-[100dvh] flex flex-col bg-canvas text-label'
-            : 'min-h-[100dvh] flex flex-col bg-[#FAF9F6] dark:bg-[#050B14] text-[#062B5C] dark:text-slate-100'
+            : // `site` switches the colour tokens to the website's blue-only palette.
+              'site min-h-[100dvh] flex flex-col bg-canvas text-label'
         }
       >
         <Providers>
@@ -84,14 +83,7 @@ export default function RootLayout({
                 {children}
               </main>
 
-              {/* Modern Footer */}
               <Footer />
-
-              {/* Bottom navigation - mobile only */}
-              <BottomNav />
-
-              {/* APK download FAB */}
-              <ApkDownloadFab />
             </>
           )}
 

@@ -64,7 +64,7 @@ export function TranslatorInput({
           </div>
 
           {/* Apple Cupertino Segmented Control */}
-          <div className="relative inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] backdrop-blur-md border border-black/5 dark:border-white/10 self-start sm:self-auto">
+          <div className="relative inline-flex max-w-full flex-wrap p-1 rounded-[1.25rem] bg-black/[0.05] dark:bg-white/[0.08] backdrop-blur-md border border-black/5 dark:border-white/10 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setActiveTab('text')}

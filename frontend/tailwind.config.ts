@@ -18,6 +18,7 @@ const config: Config = {
       colors: {
         // Design system tokens (see globals.css). Prefer these over raw hex values.
         canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        tint: 'rgb(var(--c-tint) / <alpha-value>)',
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
         fill: 'rgb(var(--c-fill) / <alpha-value>)',
         separator: 'rgb(var(--c-separator) / <alpha-value>)',

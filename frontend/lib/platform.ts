@@ -49,40 +49,6 @@ export function isNativeApk(): boolean {
   return false;
 }
 
-/**
- * Check if the user has dismissed the floating APK prompt for the current session.
- */
-export function isApkPromptDismissed(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (isNativeApk()) return true;
-
-  try {
-    return sessionStorage.getItem('signaction_apk_dismissed') === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function dismissApkPrompt(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('signaction_apk_dismissed', 'true');
-    }
-  } catch {
-    // ignore
-  }
-}
-
-export function markApkDownloaded(): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('signaction_apk_downloaded_at', new Date().toISOString());
-    }
-  } catch {
-    // ignore
-  }
-}
-
 export function isStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
   try {
