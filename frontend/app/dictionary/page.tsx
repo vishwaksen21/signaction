@@ -2,23 +2,19 @@
 
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Search,
-  Filter,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Copy,
-  Check,
-  Gauge,
-} from 'lucide-react';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Globe, Search, X } from 'lucide-react';
 import { useDictionary } from '../../hooks/use-dictionary';
-import { SignCard } from '../../components/sign-card';
 import { SignViewer } from '../../components/sign-viewer';
+import { PageFrame } from '../../components/page-frame';
+import { SegmentedControl } from '../../components/ui/segmented-control';
+import { Notice } from '../../components/ui/notice';
 import { Skeleton } from '../../components/ui/skeleton';
 import type { DictionaryItem } from '../../lib/api';
+import { formatToken, isOnlineGesture } from '../../lib/sign-sequence';
+import { haptic } from '../../lib/haptics';
+import { spring } from '../../lib/motion';
+import { cn } from '../../lib/utils';
 import {
   WORST_CASE_ITEMS,
   SINGLE_ITEM,
@@ -31,11 +27,25 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const SHOW_BREAK_UI = process.env.NODE_ENV !== 'production';
 
 const CATEGORIES = [
-  { id: 'all', label: 'All Gestures' },
-  { id: 'alpha', label: 'Alphabet (A-Z)' },
-  { id: 'num', label: 'Numbers (0-9)' },
-  { id: 'greetings', label: 'Greetings & Common' },
+  { id: 'all', label: 'All' },
+  { id: 'alpha', label: 'Letters' },
+  { id: 'num', label: 'Numbers' },
+  { id: 'greetings', label: 'Common' },
 ];
+
+const SPEEDS = [
+  { value: 0.5, label: '0.5×', ariaLabel: 'Half speed' },
+  { value: 0.75, label: '0.75×', ariaLabel: 'Three-quarter speed' },
+  { value: 1, label: '1×', ariaLabel: 'Normal speed' },
+];
+
+/** Section heading for a sign: its first letter, "0–9" for numbers, "#" for anything else. */
+function sectionOf(token: string): string {
+  const first = token.trim().charAt(0).toUpperCase();
+  if (/[A-Z]/.test(first)) return first;
+  if (/[0-9]/.test(first)) return '0–9';
+  return '#';
+}
 
 const GREETINGS_KEYWORDS = [
   'HELLO', 'HI', 'NAMASTE', 'GOOD', 'GOOD_MORNING', 'GOOD_AFTERNOON', 'GOOD_NIGHT',
@@ -158,42 +168,40 @@ export default function DictionaryPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return (
-    <div className="min-h-[100dvh] bg-[#FAF9F6] dark:bg-[#050B14] text-[#0A192F] dark:text-slate-100 transition-colors duration-300 pb-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 md:py-16">
-        
-        {/* Header */}
-        <div className="mb-10 text-center max-w-2xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] backdrop-blur-md border border-black/5 dark:border-white/10 text-xs font-mono font-bold tracking-wider uppercase text-[#0757E8] dark:text-[#12CFF3] mb-4">
-              <span className="w-2 h-2 rounded-full bg-[#0757E8] dark:bg-[#12CFF3] animate-pulse" />
-              <span>Offline Gesture Library • 347 ISL Signs</span>
-            </div>
-            <h1 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl tracking-[-0.035em] text-[#1d1d1f] dark:text-white mb-4 leading-tight">
-              Sign Gesture <span className="bg-gradient-to-r from-[#0757E8] to-[#12CFF3] bg-clip-text text-transparent">Dictionary</span>
-            </h1>
-            <p className="text-base sm:text-lg text-[#60759A] dark:text-slate-300 font-normal">
-              Browse and play verified Indian Sign Language gestures, alphabet fingerspellings, and common expressions offline.
-            </p>
-          </motion.div>
-        </div>
+  const total = data?.items?.length ?? 0;
 
-        {/* Search & Filter Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-8 max-w-4xl mx-auto sign-card p-5 sm:p-7 space-y-5"
-        >
-          {/* Search Input */}
+  // Group the visible rows under letter headings, keeping each row's index into `filtered`.
+  const sections = useMemo(() => {
+    const groups = new Map<string, { item: DictionaryItem; index: number }[]>();
+    visibleItems.forEach((item, index) => {
+      const key = sectionOf(item.token);
+      const rows = groups.get(key);
+      if (rows) rows.push({ item, index });
+      else groups.set(key, [{ item, index }]);
+    });
+    return Array.from(groups, ([key, rows]) => ({ key, rows }));
+  }, [visibleItems]);
+
+  const clearFilters = () => {
+    setQuery('');
+    setLetter('');
+    setCategory('all');
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <PageFrame
+        title="Dictionary"
+        subtitle={total > 0 && !isFixture ? `${new Intl.NumberFormat().format(total)} Indian Sign Language signs` : 'Indian Sign Language signs'}
+      >
+        <div className="mx-auto flex max-w-3xl flex-col gap-4">
+          {/* Search */}
           <div className="relative">
             <Search
-              size={20}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#60759A]"
+              size={18}
+              strokeWidth={2}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-label-tertiary"
+              aria-hidden="true"
             />
             <input
               type="search"
@@ -203,252 +211,198 @@ export default function DictionaryPage() {
               spellCheck={false}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search gestures by name (e.g. HELLO, THANK YOU, HELP, FOOD)..."
-              className="w-full pl-12 pr-10 py-3.5 bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#0757E8]/20 focus:border-[#0757E8] transition-all text-[#1d1d1f] dark:text-white placeholder:text-slate-400 text-base font-medium"
+              placeholder="Search signs"
+              aria-label="Search signs"
+              className="h-11 w-full rounded-xl bg-fill/[0.12] pl-10 pr-11 text-body text-label placeholder:text-label-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#062B5C] dark:hover:text-white"
+                className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-label-tertiary"
                 aria-label="Clear search"
               >
-                <X size={16} />
+                <X size={16} strokeWidth={2} />
               </button>
             )}
           </div>
 
-          {/* Quick Category Chips */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800">
-            <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider mr-1">
-              Category:
-            </span>
-            {CATEGORIES.map((c) => {
-              const isActive = category === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    setCategory(c.id);
-                    if (c.id !== 'all') setLetter('');
-                  }}
-                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition-[transform,background-color,color] duration-160 ease-apple active:scale-[0.96] ${
-                    isActive
-                      ? 'bg-[#0757E8] text-white shadow-xs'
-                      : 'bg-[#F0F4F8] dark:bg-slate-800 text-[#062B5C] dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {c.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel="Kind of sign"
+            options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+            value={category}
+            onChange={(id) => {
+              setCategory(id);
+              if (id !== 'all') setLetter('');
+            }}
+            size="compact"
+            className="self-start"
+          />
 
-          {/* Letter Filter Bar */}
-          <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 flex items-center gap-2">
-                <Filter size={13} className="text-[#0757E8]" />
-                Filter by First Letter
-              </label>
-              {letter && (
-                <button
-                  type="button"
-                  onClick={() => setLetter('')}
-                  className="text-xs text-[#0757E8] hover:underline font-semibold"
-                >
-                  Clear letter filter
-                </button>
-              )}
-            </div>
-            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 pb-1 -mx-1 px-1">
-              <button
-                type="button"
-                onClick={() => setLetter('')}
-                className={`min-h-[40px] px-3.5 shrink-0 rounded-xl text-xs font-semibold transition-[transform,background-color,color] duration-160 ease-apple active:scale-[0.96] ${
-                  letter === ''
-                    ? 'bg-[#0757E8] text-white shadow-xs'
-                    : 'bg-[#F0F4F8] dark:bg-slate-800 text-[#062B5C] dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700'
-                }`}
+          {/* First letter */}
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="First letter">
+            <LetterChip active={letter === ''} onClick={() => setLetter('')}>
+              All
+            </LetterChip>
+            {ALPHABET.map((l) => (
+              <LetterChip
+                key={l}
+                active={letter === l}
+                onClick={() => setLetter(letter === l ? '' : l)}
+                ariaLabel={`Signs starting with ${l}`}
               >
-                All
-              </button>
-
-              {ALPHABET.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setLetter(letter === l ? '' : l)}
-                  className={`min-w-[40px] min-h-[40px] px-2 shrink-0 flex items-center justify-center rounded-xl text-xs font-semibold transition-[transform,background-color,color] duration-160 ease-apple active:scale-[0.96] ${
-                    letter === l
-                      ? 'bg-[#0757E8] text-white shadow-xs'
-                      : 'bg-[#F0F4F8] dark:bg-slate-800 text-[#062B5C] dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700'
-                  }`}
-                  aria-label={`Filter gestures by letter ${l}`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Result count & status */}
-        {!isLoading && !error && (
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-medium text-[#64748B] dark:text-slate-400 mb-8">
-            <span>Showing</span>
-            <span className="font-extrabold text-[#062B5C] dark:text-white bg-blue-50 dark:bg-blue-950/50 px-2.5 py-0.5 rounded-full border border-blue-200/80">
-              {new Intl.NumberFormat().format(Math.min(visibleCount, filtered.length))} of {new Intl.NumberFormat().format(filtered.length)}
-            </span>
-            <span>{filtered.length === 1 ? 'gesture' : 'gestures'}</span>
-            {query && <span>matching &ldquo;{query}&rdquo;</span>}
-            {letter && <span>starting with &ldquo;{letter}&rdquo;</span>}
-            <span className="text-slate-300 dark:text-slate-700">•</span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              100% Offline Available
-            </span>
-          </div>
-        )}
-
-        {/* Error State */}
-        {error && (
-          <div className="mb-8 max-w-4xl mx-auto p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/30 text-rose-700 dark:text-rose-400 text-sm flex items-center justify-center text-center">
-            {(error as Error).message || 'Unable to load dictionary items. Check backend connection.'}
-          </div>
-        )}
-
-        {/* Grid */}
-        {isLoading ? (
-          <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="sign-card p-5 space-y-3">
-                <Skeleton className="h-5 w-24 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                <Skeleton className="h-44 w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
-              </div>
+                {l}
+              </LetterChip>
             ))}
           </div>
-        ) : filtered.length > 0 ? (
-          <>
-            <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {visibleItems.map((item, index) => (
-                <div key={item.token + item.url}>
-                  <SignCard
-                    token={item.token}
-                    url={item.url}
-                    mediaType={item.media_type}
-                    onClick={() => {
-                      setSelectedSignIndex(index);
-                      setModalSpeed(1.0);
-                    }}
-                  />
+
+          {error && (
+            <Notice tone="danger" icon={<AlertCircle size={16} strokeWidth={1.75} />}>
+              <span className="text-label">Couldn’t load the dictionary.</span>{' '}
+              {(error as Error).message || 'Try again in a moment.'}
+            </Notice>
+          )}
+
+          {isLoading ? (
+            <div className="overflow-hidden rounded-xl bg-surface ring-1 ring-separator/15" aria-busy="true" aria-label="Loading signs">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex h-[52px] items-center border-b border-separator/15 px-4 last:border-b-0">
+                  <div style={{ width: `${30 + ((i * 17) % 40)}%` }}>
+                    <Skeleton className="h-4 w-full rounded bg-fill/[0.14]" />
+                  </div>
                 </div>
               ))}
             </div>
-
-            {/* Load More Button if more items exist */}
-            {filtered.length > visibleCount && (
-              <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((prev) => prev + 36)}
-                  className="btn-sign-primary px-8 py-3.5 text-sm font-bold shadow-md hover:shadow-lg transition-all"
-                >
-                  Load 36 More Gestures ({new Intl.NumberFormat().format(filtered.length - visibleCount)} remaining)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount(filtered.length)}
-                  className="btn-sign-secondary px-6 py-3.5 text-sm font-semibold transition-all"
-                >
-                  Show All {new Intl.NumberFormat().format(filtered.length)} Gestures
-                </button>
-              </div>
-            )}
-          </>
-        ) : !error && (
-          <div className="text-center py-16">
-            <div className="inline-flex flex-col items-center justify-center p-10 max-w-md mx-auto sign-card">
-              <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#0757E8] flex items-center justify-center mb-4">
-                <Search size={30} />
-              </div>
-              <p className="font-heading text-lg font-bold text-[#062B5C] dark:text-white mb-2">No gestures found</p>
-              <p className="text-sm text-[#64748B] dark:text-slate-400 mb-6">
-                Try searching for another word or clearing your filter to view all tokens.
+          ) : filtered.length > 0 ? (
+            <>
+              <p className="px-1 text-footnote text-label-secondary">
+                {filtered.length === 1 ? '1 sign' : `${new Intl.NumberFormat().format(filtered.length)} signs`}
+                {query && <> matching “{query}”</>}
+                {letter && <> starting with {letter}</>}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setLetter('');
-                  setCategory('all');
-                }}
-                className="btn-sign-primary text-xs px-6 py-2.5"
-              >
-                Reset All Filters
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
 
-      {/* ========================================================================= */}
-      {/* HIGH DEFINITION SIGN DETAIL MODAL                                         */}
-      {/* ========================================================================= */}
+              {sections.map((section) => (
+                <section key={section.key} aria-label={section.key}>
+                  <h2 className="px-1 pb-1.5 text-footnote font-semibold text-label-secondary">{section.key}</h2>
+                  <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-separator/15">
+                    {section.rows.map(({ item, index }) => {
+                      const label = formatToken(item.token).trim();
+                      return (
+                        <li key={item.token + item.url} className="border-b border-separator/15 last:border-b-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('select');
+                              setSelectedSignIndex(index);
+                              setModalSpeed(1.0);
+                            }}
+                            className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-100 hover:bg-fill/[0.05] active:bg-fill/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                          >
+                            <span className="min-w-0 flex-1 truncate text-body text-label" title={label}>
+                              {label || 'Untitled sign'}
+                            </span>
+                            {isOnlineGesture(item.url) && (
+                              <Globe size={15} strokeWidth={1.75} className="shrink-0 text-label-tertiary" aria-label="Plays from YouTube" />
+                            )}
+                            <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-label-tertiary" aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+
+              {filtered.length > visibleCount && (
+                <div className="flex flex-col items-center gap-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + 36)}
+                    className="min-h-[44px] w-full rounded-xl bg-fill/[0.12] px-4 text-subhead font-semibold text-accent active:bg-fill/[0.2]"
+                  >
+                    Show more
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(filtered.length)}
+                    className="min-h-[44px] px-4 text-footnote font-medium text-label-secondary"
+                  >
+                    Show all {new Intl.NumberFormat().format(filtered.length)}
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            !error && (
+              <div className="flex flex-col items-center px-6 py-14 text-center">
+                <Search size={28} strokeWidth={1.75} className="text-label-tertiary" aria-hidden="true" />
+                <p className="mt-3 text-headline text-label">No signs found</p>
+                <p className="mt-1 max-w-[18rem] text-footnote text-label-secondary">
+                  {query ? `Nothing matches “${query}”.` : 'Nothing matches these filters.'} Words without a sign are
+                  spelled letter by letter in Translate.
+                </p>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mt-3 min-h-[44px] px-3 text-subhead font-semibold text-accent"
+                >
+                  Clear search and filters
+                </button>
+              </div>
+            )
+          )}
+        </div>
+      </PageFrame>
+
+      {/* Sign detail: a bottom sheet on phones, a dialog on wider screens. */}
       <AnimatePresence>
         {selectedSign && (
-          <div
-            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm"
+          <motion.div
+            key="sheet"
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             onClick={() => setSelectedSignIndex(null)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.97, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8 }}
-              transition={{ ease: [0.23, 1, 0.32, 1], duration: 0.24 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sign-sheet-title"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={spring}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#07132C] border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[90dvh]"
+              className="flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-sheet sm:max-w-lg sm:rounded-2xl"
             >
-              {/* Modal Top Header */}
-              <div className="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0757E8] to-[#12CFF3] flex items-center justify-center text-white font-bold shrink-0 text-sm">
-                    {Array.from(selectedSign.token?.trim() || '?')[0]}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3
-                      className="font-heading font-extrabold text-lg sm:text-xl text-[#062B5C] dark:text-white tracking-tight truncate"
-                      title={selectedSign.token || 'Untitled gesture'}
-                    >
-                      {selectedSign.token?.trim() || 'UNTITLED_GESTURE'}
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-slate-400">
-                      Indian Sign Language (ISL) Gesture
-                    </p>
-                  </div>
-                </div>
+              <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-fill/30 sm:hidden" aria-hidden="true" />
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] border border-blue-200/80 dark:border-blue-900/60 max-w-[120px] truncate shrink-0"
-                    title={selectedSign.media_type}
-                  >
-                    {selectedSign.media_type}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSignIndex(null)}
-                    aria-label="Close gesture preview"
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <X size={18} />
-                  </button>
+              <div className="flex items-start gap-3 px-4 pb-3 pt-3">
+                <div className="min-w-0 flex-1">
+                  <h2 id="sign-sheet-title" className="text-title-2 text-label [overflow-wrap:anywhere]">
+                    {formatToken(selectedSign.token).trim() || 'Untitled sign'}
+                  </h2>
+                  <p className="mt-0.5 text-footnote text-label-secondary">
+                    {isOnlineGesture(selectedSign.url) ? 'Plays from YouTube · ' : ''}
+                    {new Intl.NumberFormat().format((selectedSignIndex ?? 0) + 1)} of{' '}
+                    {new Intl.NumberFormat().format(filtered.length)}
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSignIndex(null)}
+                  aria-label="Close"
+                  className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-label-secondary"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-fill/[0.12]">
+                    <X size={16} strokeWidth={2.25} />
+                  </span>
+                </button>
               </div>
 
-              {/* Video Player Box */}
-              <div className="relative aspect-video sm:aspect-[4/3] bg-black flex items-center justify-center overflow-hidden">
+              <div className="relative aspect-video w-full shrink-0 bg-stage">
                 <SignViewer
                   url={selectedSign.url}
                   playing={true}
@@ -457,76 +411,45 @@ export default function DictionaryPage() {
                   preload="auto"
                   playbackRate={modalSpeed}
                 />
-
-                {/* Left / Right Quick Carousel Nav */}
-                <button
-                  type="button"
-                  onClick={handlePrevSign}
-                  aria-label="Previous sign"
-                  className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-[transform,background-color] duration-140 ease-apple active:scale-[0.92] z-20"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNextSign}
-                  aria-label="Next sign"
-                  className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-[transform,background-color] duration-140 ease-apple active:scale-[0.92] z-20"
-                >
-                  <ChevronRight size={20} />
-                </button>
               </div>
 
-              {/* Modal Bottom Actions */}
-              <div className="p-4 sm:p-6 bg-[#FAF9F6] dark:bg-[#050B14] border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-                
-                {/* Left: Speed toggles */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 flex items-center gap-1 mr-1">
-                    <Gauge size={13} /> Speed:
-                  </span>
-                  {[0.5, 0.75, 1.0].map((spd) => (
-                    <button
-                      key={spd}
-                      type="button"
-                      onClick={() => setModalSpeed(spd)}
-                      className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,border-color] duration-120 ease-apple active:scale-[0.96] ${
-                        modalSpeed === spd
-                          ? 'bg-[#0757E8] text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#062B5C] dark:text-slate-300'
-                      }`}
-                    >
-                      {spd}x
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+                <div className="flex items-center gap-1">
+                  <SheetIconButton label="Previous sign" onClick={() => { haptic('select'); handlePrevSign(); }}>
+                    <ChevronLeft size={22} strokeWidth={2} />
+                  </SheetIconButton>
+                  <SheetIconButton label="Next sign" onClick={() => { haptic('select'); handleNextSign(); }}>
+                    <ChevronRight size={22} strokeWidth={2} />
+                  </SheetIconButton>
                 </div>
-
-                {/* Right: Copy & Translate in App buttons */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyToken}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#062B5C] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-[background-color,border-color] duration-140 ease-apple active:scale-[0.97]"
-                  >
-                    {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
-                  </button>
-
-                  <Link
-                    href={`/translator?text=${encodeURIComponent(selectedSign.token.replace(/_/g, ' '))}`}
-                    onClick={() => setSelectedSignIndex(null)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold px-4 py-2 rounded-xl bg-[#0757E8] hover:bg-[#064BD1] text-white shadow-sm transition-[transform,background-color,box-shadow] duration-160 ease-apple active:scale-[0.97]"
-                  >
-                    <span>Use in Translator</span>
-                    <ExternalLink size={13} />
-                  </Link>
-                </div>
-
+                <SegmentedControl
+                  ariaLabel="Playback speed"
+                  options={SPEEDS}
+                  value={modalSpeed}
+                  onChange={setModalSpeed}
+                  size="compact"
+                />
               </div>
 
+              <div className="flex flex-col gap-2 p-4">
+                <Link
+                  href={`/translator?text=${encodeURIComponent(selectedSign.token.replace(/_/g, ' '))}`}
+                  onClick={() => setSelectedSignIndex(null)}
+                  className="flex min-h-[50px] items-center justify-center rounded-xl bg-accent-fill px-4 text-headline text-accent-on transition-colors active:bg-accent-fill-pressed"
+                >
+                  Use in Translator
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleCopyToken}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 text-subhead font-semibold text-accent"
+                >
+                  {copied ? <Check size={16} strokeWidth={2.25} /> : <Copy size={16} strokeWidth={2} />}
+                  {copied ? 'Copied' : 'Copy word'}
+                </button>
+              </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -568,6 +491,46 @@ export default function DictionaryPage() {
         })}
       </aside>
       )}
-    </div>
+    </MotionConfig>
+  );
+}
+
+function LetterChip({
+  active,
+  onClick,
+  ariaLabel,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  ariaLabel?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      aria-label={ariaLabel}
+      className={cn(
+        'flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full px-3 text-subhead font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        active ? 'bg-accent-fill text-accent-on' : 'bg-fill/[0.10] text-label active:bg-fill/[0.2]'
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SheetIconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-fill/[0.12] text-label active:bg-fill/[0.2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      {children}
+    </button>
   );
 }

@@ -29,6 +29,7 @@ export function SignPlayer({
   sourceText,
   heard,
   loading,
+  emptyHint = 'Type or say a sentence, then tap Translate. Each word plays as an Indian Sign Language video.',
 }: {
   gestures: string[];
   tokens: string[];
@@ -37,6 +38,8 @@ export function SignPlayer({
   /** Speech transcript, shown so the user can check what was heard. */
   heard?: string;
   loading?: boolean;
+  /** What the empty state tells the user to do. */
+  emptyHint?: string;
 }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -124,7 +127,7 @@ export function SignPlayer({
         <Hand size={28} strokeWidth={1.75} className="text-label-tertiary" aria-hidden="true" />
         <p className="mt-3 text-headline text-label">Signs play here</p>
         <p className="mt-1 max-w-[18rem] text-footnote text-label-secondary">
-          Type or say a sentence, then tap Translate. Each word plays as an Indian Sign Language video.
+          {emptyHint}
         </p>
       </div>
     );

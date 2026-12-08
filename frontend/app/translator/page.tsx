@@ -11,6 +11,8 @@ import { translateTextOffline, isOfflineSTTReady } from '../../lib/offline-trans
 import { translatesOnDevice } from '../../lib/api';
 import { isNativeApk } from '../../lib/platform';
 import { fade } from '../../lib/motion';
+import { PageFrame } from '../../components/page-frame';
+import { IS_APP_BUILD } from '../../lib/app-build';
 
 export default function TranslatorPage() {
   const [text, setText] = useState('');
@@ -122,17 +124,9 @@ export default function TranslatorPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100dvh] bg-canvas text-label">
-        <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-20">
-          <header className="mb-6 lg:mb-10">
-            <h1 className="text-large-title text-label" style={{ fontSize: 'min(2.125rem, 13vw)' }}>
-              Translate
-            </h1>
-            <p className="mt-1 text-subhead text-label-secondary">English to Indian Sign Language</p>
-          </header>
-
+      <PageFrame title="Translate" subtitle="English to Indian Sign Language">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
-            <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+            <div className={`min-w-0 lg:sticky lg:self-start ${IS_APP_BUILD ? 'lg:top-16' : 'lg:top-28'}`}>
               <TranslatorComposer
                 text={text}
                 onTextChange={handleTextChange}
@@ -188,8 +182,7 @@ export default function TranslatorPage() {
               )}
             </section>
           </div>
-        </div>
-      </div>
+      </PageFrame>
     </MotionConfig>
   );
 }
