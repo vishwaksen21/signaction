@@ -11,6 +11,7 @@ import { convertToWav16kHz } from '../../lib/audio-wav';
 import { haptic } from '../../lib/haptics';
 import { fade } from '../../lib/motion';
 import { cn } from '../../lib/utils';
+import { IS_APP_BUILD } from '../../lib/app-build';
 
 type Mode = 'text' | 'voice';
 
@@ -299,7 +300,8 @@ function PrivacyLine({
       </Notice>
     );
   }
-  if (offline) {
+  // The app always works on the device, so being offline is nothing to warn about there.
+  if (offline && !IS_APP_BUILD) {
     return (
       <Notice tone="warning" icon={icon(WifiOff)}>
         You’re offline. {mode === 'text' ? 'Text is translated' : 'Your recording is transcribed'} on this device.

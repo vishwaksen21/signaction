@@ -34,7 +34,8 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn('inline-flex max-w-full rounded-xl bg-fill/[0.12] p-0.5', className)}
+      // At very large text sizes the options scroll sideways instead of spilling off the screen.
+      className={cn('inline-flex max-w-full overflow-x-auto rounded-xl bg-fill/[0.12] p-0.5 no-scrollbar', className)}
     >
       {options.map((option) => {
         const selected = option.value === value;

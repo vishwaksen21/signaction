@@ -7,6 +7,8 @@ import { Footer } from '../components/footer';
 import { BottomNav } from '../components/bottom-nav';
 import { ApkDownloadFab } from '../components/apk-download-fab';
 import { ServiceWorkerRegister } from '../components/sw-register';
+import { TabBar } from '../components/app/tab-bar';
+import { IS_APP_BUILD } from '../lib/app-build';
 
 // Self-hosted at build time, so it also works offline inside the Android app.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
@@ -58,24 +60,40 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body className="min-h-[100dvh] flex flex-col bg-[#FAF9F6] dark:bg-[#050B14] text-[#062B5C] dark:text-slate-100">
+      <body
+        className={
+          IS_APP_BUILD
+            ? 'min-h-[100dvh] flex flex-col bg-canvas text-label'
+            : 'min-h-[100dvh] flex flex-col bg-[#FAF9F6] dark:bg-[#050B14] text-[#062B5C] dark:text-slate-100'
+        }
+      >
         <Providers>
-          {/* Top Navigation Bar */}
-          <Navbar />
+          {IS_APP_BUILD ? (
+            // Android app: its own frame, with a tab bar and none of the website's chrome.
+            <>
+              <main className="flex-1 flex flex-col w-full overflow-x-clip">{children}</main>
+              <TabBar />
+            </>
+          ) : (
+            <>
+              {/* Top Navigation Bar */}
+              <Navbar />
 
-          {/* Main content */}
-          <main className="flex-1 flex flex-col w-full overflow-x-clip">
-            {children}
-          </main>
+              {/* Main content */}
+              <main className="flex-1 flex flex-col w-full overflow-x-clip">
+                {children}
+              </main>
 
-          {/* Modern Footer */}
-          <Footer />
+              {/* Modern Footer */}
+              <Footer />
 
-          {/* Bottom navigation - mobile only */}
-          <BottomNav />
+              {/* Bottom navigation - mobile only */}
+              <BottomNav />
 
-          {/* APK download FAB */}
-          <ApkDownloadFab />
+              {/* APK download FAB */}
+              <ApkDownloadFab />
+            </>
+          )}
 
           {/* Register service worker for offline PWA */}
           <ServiceWorkerRegister />

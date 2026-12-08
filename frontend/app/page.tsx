@@ -155,7 +155,7 @@ const SYNTAX_CASES: SyntaxCase[] = [
   },
 ];
 
-export default function LandingPage() {
+function LandingPage() {
   const [activeGesture, setActiveGesture] = useState<InteractiveGesture>(SAMPLE_GESTURES[0]);
   const [activeSyntaxCase, setActiveSyntaxCase] = useState<SyntaxCase>(SYNTAX_CASES[0]);
   const [syntaxMode, setSyntaxMode] = useState<'english' | 'isl'>('isl');
@@ -1230,4 +1230,13 @@ export default function LandingPage() {
 
     </div>
   );
+}
+
+// The Android app opens straight into Translate; the landing page is for the website.
+// Picked at build time (the env value is inlined), so neither build bundles the other's screen.
+const AppHome: React.ComponentType | null =
+  process.env.NEXT_PUBLIC_APP_BUILD === '1' ? require('./translator/page').default : null;
+
+export default function HomePage() {
+  return AppHome ? <AppHome /> : <LandingPage />;
 }

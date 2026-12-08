@@ -1,21 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import {
-  Mic,
-  Square,
-  Activity,
-  FileText,
-  Hand,
-  Volume2,
-  WifiOff,
-  Wifi,
-  Download,
-  Loader2,
-  Check,
-} from 'lucide-react';
-import { GestureSequencePlayer } from '../../components/gesture-sequence-player';
+import { MotionConfig, motion } from 'framer-motion';
+import { AlertCircle, Cloud, Download, Loader2, Mic, Smartphone, Square } from 'lucide-react';
+import { PageFrame } from '../../components/page-frame';
+import { SignPlayer } from '../../components/translator/sign-player';
+import { SegmentedControl } from '../../components/ui/segmented-control';
+import { Notice } from '../../components/ui/notice';
 import { translateSpeechOnce } from '../../lib/api';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import {
@@ -25,6 +16,8 @@ import {
 } from '../../lib/offline-translate';
 import type { ModelDownloadProgress } from '../../lib/offline-translate';
 import { isNativeApk } from '../../lib/platform';
+import { haptic } from '../../lib/haptics';
+import { cn } from '../../lib/utils';
 
 type Mode = 'online' | 'offline';
 
@@ -254,283 +247,142 @@ export default function RealtimePage() {
     }
   }
 
-  return (
-    <div className="min-h-[100dvh] bg-[#FAF9F6] dark:bg-[#050B14] text-[#0A192F] dark:text-slate-100 py-8 sm:py-14 transition-colors duration-300">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Header & Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 pb-2">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_2px_8px_rgba(10,25,47,0.04)] text-xs font-semibold tracking-wider uppercase text-[#0757E8] dark:text-[#12CFF3]">
-              <span className="w-2 h-2 rounded-full bg-[#0757E8] dark:bg-[#12CFF3]" />
-              <span>Real-Time Audio Stream</span>
-            </div>
-            <h1 className="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#062B5C] dark:text-white tracking-[-0.03em] leading-tight">
-              Live Speech to <span className="text-[#0757E8] dark:text-[#12CFF3]">Signs</span>
-            </h1>
-            <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 max-w-lg">
-              {mode === 'online'
-                ? 'Stream voice audio continuously to generate instant sign gestures in real time.'
-                : 'Process speech recognition 100% on your device via Vosk for total privacy.'}
-            </p>
-          </div>
+  const needsModel = mode === 'offline' && !modelReady && !isNative;
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Offline model status */}
-            {mode === 'offline' && (modelReady || isNative) && (
-              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
-                <Check size={12} className="stroke-[3]" />
-                <span>Model Ready</span>
+  return (
+    <MotionConfig reducedMotion="user">
+      <PageFrame title="Live" subtitle="Talk, and the signs follow as you speak.">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-4">
+            {/* The app always listens on the device; the website can also use the server. */}
+            {!isNative && (
+              <SegmentedControl
+                ariaLabel="Where speech is recognised"
+                options={[
+                  { value: 'online', label: 'Online' },
+                  { value: 'offline', label: 'On this device' },
+                ]}
+                value={mode}
+                onChange={(next) => {
+                  if (next === 'offline' && !modelReady) handleDownloadModel();
+                  else handleModeChange(next);
+                }}
+                className="self-start"
+              />
+            )}
+
+            {(downloading || needsModel) && (
+              <div className="rounded-xl bg-surface p-4 ring-1 ring-separator/15">
+                <p className="text-headline text-label">Speech model</p>
+                <p className="mt-1 text-footnote text-label-secondary">
+                  Listening on this device needs a one-time download. It’s kept in this browser.
+                </p>
+                {downloading ? (
+                  <div className="mt-3" aria-live="polite">
+                    <div className="flex items-center justify-between text-footnote text-label-secondary">
+                      <span>Downloading…</span>
+                      <span className="tabular-nums">{downloadProgress}%</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fill/[0.16]">
+                      <motion.div
+                        className="h-full rounded-full bg-accent-fill"
+                        animate={{ width: `${downloadProgress}%` }}
+                        transition={{ duration: 0.3 }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDownloadModel}
+                    className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-1 text-subhead font-semibold text-accent"
+                  >
+                    <Download size={16} strokeWidth={2} aria-hidden="true" />
+                    Download
+                  </button>
+                )}
               </div>
             )}
 
-            {/* Mode toggle */}
-            <div className="flex items-center bg-[#F0F4F8] dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 rounded-full p-1 shadow-2xs">
-              {!isNative && (
-                <button
-                  type="button"
-                  onClick={() => handleModeChange('online')}
-                  className={`flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    mode === 'online'
-                      ? 'bg-[#0757E8] text-white shadow-xs'
-                      : 'text-[#64748B] dark:text-slate-300 hover:text-[#062B5C] dark:hover:text-white'
-                  }`}
-                >
-                  <Wifi size={13} />
-                  Online
-                </button>
-              )}
+            <div className="flex flex-col items-center gap-4 rounded-xl bg-surface px-4 py-6 ring-1 ring-separator/15">
               <button
                 type="button"
                 onClick={() => {
-                  if (!modelReady && !isNative) {
-                    handleDownloadModel();
-                  } else {
-                    handleModeChange('offline');
-                  }
+                  haptic('tap');
+                  if (running) stop();
+                  else start();
                 }}
-                className={`flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                  mode === 'offline'
-                    ? 'bg-[#0757E8] text-white shadow-xs'
-                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#062B5C] dark:hover:text-white'
-                }`}
+                disabled={downloading || needsModel}
+                aria-label={running ? 'Stop listening' : 'Start listening'}
+                className={cn(
+                  'relative flex h-20 w-20 items-center justify-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+                  running ? 'bg-danger text-white' : 'bg-accent-fill text-accent-on'
+                )}
               >
-                <WifiOff size={13} />
-                100% Offline
+                {running && (
+                  <motion.span
+                    className="absolute inset-0 rounded-full border-2 border-danger"
+                    animate={{ scale: [1, 1.25], opacity: [0.6, 0] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
+                    aria-hidden="true"
+                  />
+                )}
+                {downloading ? (
+                  <Loader2 size={28} className="animate-spin" />
+                ) : running ? (
+                  <Square size={24} className="fill-current" />
+                ) : (
+                  <Mic size={30} strokeWidth={1.75} />
+                )}
               </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Download banner for offline mode (Web only; APK has it bundled) */}
-        {mode === 'offline' && !modelReady && !isNative && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            className="mb-6"
-          >
-            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-blue-50 dark:bg-blue-950/60 rounded-xl text-[#0757E8] dark:text-[#12CFF3] shadow-xs shrink-0">
-                  <Download size={22} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-heading text-base font-bold text-[#062B5C] dark:text-white mb-1">
-                    Download On-Device Speech Model (~40MB)
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 mb-3">
-                    Enables on-device speech recognition without network access. Downloaded once and cached securely in your browser.
-                  </p>
-                  {downloading ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[#0757E8] dark:text-[#12CFF3]">
-                        <Loader2 size={14} className="animate-spin" />
-                        <span>Downloading model... {downloadProgress}%</span>
-                      </div>
-                      <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <motion.div
-                          className="h-full bg-[#0757E8] rounded-full"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${downloadProgress}%` }}
-                          transition={{ duration: 0.3 }}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={handleDownloadModel}
-                      className="btn-sign-primary text-xs px-5 py-2 shadow-xs"
-                    >
-                      <Download size={14} className="mr-1.5" />
-                      Download Model
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        <div className="grid gap-8 lg:grid-cols-2">
-          {/* Left Column: Input */}
-          <div className="sign-card flex flex-col justify-between">
-            <div>
-              {/* LIVE Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/80 border border-blue-200/80 dark:border-blue-900/50 text-[#0757E8] dark:text-[#12CFF3] text-xs font-bold tracking-wider mb-6">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0757E8] opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#0757E8]"></span>
-                </span>
-                LIVE LISTENING
-              </div>
-
-              {/* Title */}
-              <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#062B5C] dark:text-white tracking-tight mb-2">
-                Voice Input
-              </h2>
-              <p className="text-sm text-[#64748B] dark:text-slate-400 mb-8 leading-relaxed">
-                {mode === 'online'
-                  ? 'Speak naturally into your microphone to continuously transcribe speech into sign gestures.'
-                  : 'Speak naturally into your microphone. Audio stays private on your device.'}
+              <p className="text-subhead text-label-secondary" aria-live="polite">
+                {running ? 'Listening. Tap to stop.' : 'Tap to start listening'}
               </p>
+            </div>
 
-              {/* Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-8">
-                <button
-                  onClick={start}
-                  disabled={running}
-                  className="btn-sign-primary flex items-center justify-center gap-2 px-7 py-3.5 text-sm min-h-[48px] w-full sm:w-auto"
-                >
-                  <Mic size={17} />
-                  <span>Start Listening</span>
-                </button>
-                <button
-                  onClick={stop}
-                  disabled={!running}
-                  className="btn-sign-secondary flex items-center justify-center gap-2 px-6 py-3.5 text-sm min-h-[48px] w-full sm:w-auto"
-                >
-                  <Square size={15} />
-                  <span>Stop</span>
-                </button>
-              </div>
-
-              {/* Error Alert */}
-              {error && (
-                <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-sm">
-                  {error}
-                </div>
-              )}
-
-              {/* Live Transcript Card */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <FileText size={16} className="text-[#0757E8]" />
-                    <span>Live Transcript</span>
-                  </div>
-                  {mode === 'offline' && (
-                    <span className="text-[10px] font-semibold bg-blue-50 text-[#0757E8] px-2.5 py-0.5 rounded-full border border-blue-200/80">
-                      ON-DEVICE
-                    </span>
-                  )}
-                </div>
-
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-900 p-6 min-h-[160px] md:min-h-[200px] flex flex-col justify-between relative overflow-hidden">
-                  <p
-                    className={`text-sm sm:text-base leading-relaxed ${
-                      transcript
-                        ? 'text-[#062B5C] dark:text-white font-medium'
-                        : 'text-[#64748B] dark:text-slate-400 italic'
-                    }`}
-                  >
-                    {transcript || 'Listening for speech… Click Start to begin recording.'}
-                  </p>
-
-                  {/* Waveform Animation */}
-                  {running && (
-                    <div className="absolute inset-x-0 bottom-12 h-14 flex items-center justify-center gap-1 opacity-25 pointer-events-none">
-                      {[...Array(32)].map((_, i) => (
-                        <motion.div
-                          key={i}
-                          className="w-1.5 bg-[#0757E8] rounded-full"
-                          animate={{
-                            height: [
-                              Math.random() * 8 + 8,
-                              Math.random() * 45 + 15,
-                              Math.random() * 8 + 8,
-                            ],
-                          }}
-                          transition={{
-                            duration: 0.4 + Math.random() * 0.4,
-                            repeat: Infinity,
-                            repeatType: 'reverse',
-                          }}
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Status Bar */}
-                  <div className="flex items-center justify-between mt-6 pt-3 border-t border-slate-200/80 dark:border-slate-800">
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      {running ? (
-                        <>
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                          <span className="text-emerald-600 dark:text-emerald-400">
-                            Active audio stream
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" />
-                          <span className="text-[#64748B] dark:text-slate-400">
-                            Idle
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    {running && (
-                      <Activity size={16} className="text-[#0757E8] animate-pulse" />
+            <div className="rounded-xl bg-surface p-4 ring-1 ring-separator/15">
+              <p className="text-footnote font-medium text-label-secondary">Heard</p>
+              <p className="mt-1 min-h-[3rem] text-body [overflow-wrap:anywhere]" aria-live="polite">
+                {transcript ? (
+                  <>
+                    <span className="text-label">{committedTranscript}</span>
+                    {partialTranscript && (
+                      <span className="text-label-tertiary">{committedTranscript ? ' ' : ''}{partialTranscript}</span>
                     )}
-                  </div>
-                </div>
-              </div>
+                  </>
+                ) : (
+                  <span className="text-label-tertiary">{running ? 'Waiting for speech…' : 'Nothing yet'}</span>
+                )}
+              </p>
             </div>
+
+            {error && (
+              <Notice tone="danger" icon={<AlertCircle size={16} strokeWidth={1.75} />}>
+                {error}
+              </Notice>
+            )}
+
+            {mode === 'offline' ? (
+              <Notice icon={<Smartphone size={16} strokeWidth={1.75} />}>
+                Speech is recognised on this device. Nothing is sent to a server.
+              </Notice>
+            ) : (
+              <Notice icon={<Cloud size={16} strokeWidth={1.75} />}>
+                While listening, your speech is sent to the SignAction server every few seconds.
+              </Notice>
+            )}
           </div>
 
-          {/* Right Column: Output Sequence */}
-          <div className="sign-card flex flex-col justify-between">
-            <div>
-              {/* Output Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800 mb-6">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-[#0757E8] dark:text-[#12CFF3] flex items-center justify-center">
-                    <Hand size={20} />
-                  </div>
-                  <div>
-                    <h3 className="font-heading text-lg sm:text-xl font-bold text-[#062B5C] dark:text-white">
-                      Gesture Output
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-slate-400">
-                      Synchronized sequence
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 dark:bg-blue-950/70 border border-blue-200/80 dark:border-blue-900/50 rounded-full">
-                  <span className="text-xs font-semibold text-[#0757E8] dark:text-[#12CFF3]">
-                    {tokens.length} {tokens.length === 1 ? 'Token' : 'Tokens'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Gesture Sequence Player Component */}
-              <div className="flex-1">
-                <GestureSequencePlayer gestures={gestures} tokens={tokens} />
-              </div>
-            </div>
-          </div>
+          <section aria-label="Signs" className="min-w-0">
+            <SignPlayer
+              gestures={gestures}
+              tokens={tokens}
+              sourceText={committedTranscript}
+              emptyHint="Tap the microphone and start talking. Signs for what you say play here."
+            />
+          </section>
         </div>
-      </div>
-    </div>
+      </PageFrame>
+    </MotionConfig>
   );
 }
