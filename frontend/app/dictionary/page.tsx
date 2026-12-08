@@ -28,6 +28,8 @@ import {
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
+const SHOW_BREAK_UI = process.env.NODE_ENV !== 'production';
+
 const CATEGORIES = [
   { id: 'all', label: 'All Gestures' },
   { id: 'alpha', label: 'Alphabet (A-Z)' },
@@ -56,7 +58,12 @@ export default function DictionaryPage() {
   const [modalSpeed, setModalSpeed] = useState<number>(1.0);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const { data, isLoading, error } = useDictionary();
+  const dictionary = useDictionary();
+  const { data } = dictionary;
+  // Fixture modes must not be affected by the real API's loading/error state
+  const isFixture = dataMode !== 'demo';
+  const isLoading = !isFixture && dictionary.isLoading;
+  const error = isFixture ? null : dictionary.error;
 
   // Reset pagination when filter or search changes
   useEffect(() => {
@@ -524,6 +531,7 @@ export default function DictionaryPage() {
       </AnimatePresence>
 
       {/* Dev-only Break-UI Segmented Control (Hard Rule 4: dev toggle) */}
+      {SHOW_BREAK_UI && (
       <aside
         aria-label="Break-UI dataset switcher"
         className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 left-1/2 -translate-x-1/2 z-[40] bg-slate-900/95 dark:bg-black/95 text-white backdrop-blur-md px-2 py-1.5 rounded-full shadow-2xl border border-slate-700/80 flex items-center gap-1 font-sans text-xs select-none max-w-[95vw] overflow-x-auto no-scrollbar"
@@ -559,6 +567,7 @@ export default function DictionaryPage() {
           );
         })}
       </aside>
+      )}
     </div>
   );
 }

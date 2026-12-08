@@ -30,6 +30,7 @@
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
     scroll-behavior: smooth;
   }
   html,
@@ -55,6 +56,7 @@
   body {
     position: relative;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
   /* Web Interface Guidelines: Touch manipulation & Typography balance */
@@ -76,12 +78,12 @@
 
   /* Apple accessibility: Reduced transparency fallback */
   @media (prefers-reduced-transparency: reduce) {
-    header, nav, aside {
+    .glass-chrome {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: #FAF9F6 !important;
     }
-    .dark header, .dark nav, .dark aside {
+    .dark .glass-chrome {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: #050B14 !important;
@@ -166,7 +168,7 @@
   /* Structural Cards — Apple Cupertino Translucent Glass */
   .sign-card,
   .store-utility-card {
-    @apply bg-white/80 dark:bg-[#07132C]/80 backdrop-blur-2xl text-[#1d1d1f] dark:text-slate-100 border border-black/[0.06] dark:border-white/10 rounded-[28px] sm:rounded-[32px] p-5 sm:p-6 md:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-200 ease-apple;
+    @apply bg-white/80 dark:bg-[#07132C]/80 text-[#1d1d1f] dark:text-slate-100 border border-black/[0.06] dark:border-white/10 rounded-[28px] sm:rounded-[32px] p-5 sm:p-6 md:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.4)] transition-[border-color,box-shadow] duration-200 ease-apple;
   }
 
   .sign-card-subtle {

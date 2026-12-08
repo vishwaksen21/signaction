@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss';
 import plugin from 'tailwindcss/plugin';
+import defaultTheme from 'tailwindcss/defaultTheme';
 
 const config: Config = {
   future: {
@@ -8,10 +9,12 @@ const config: Config = {
   darkMode: ['class'],
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
+    // xs must come before sm so larger breakpoints override it in the generated CSS
+    screens: {
+      xs: '380px',
+      ...defaultTheme.screens,
+    },
     extend: {
-      screens: {
-        xs: '380px',
-      },
       colors: {
         // SignAction Official Brand Palette
         'sign-navy': '#062B87',
@@ -107,6 +110,7 @@ const config: Config = {
       },
       transitionDuration: {
         '120': '120ms',
+        '140': '140ms',
         '160': '160ms',
       },
     },
