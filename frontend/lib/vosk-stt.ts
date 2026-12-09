@@ -49,6 +49,39 @@ async function loadVoskModule() {
 }
 
 /**
+ * Load a model from `url`. vosk-browser's own createModel() only settles on a "load" message,
+ * but its worker reports a failed download (such as a model URL that returns 404) as an "error"
+ * message, so that promise never settled and voice input stayed on "Translating…" forever.
+ * This settles on either, so callers can move on to the next model source.
+ */
+function createModel(Vosk: any, url: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const model = new Vosk.Model(url);
+    let settled = false;
+    const fail = (message?: string) => {
+      if (settled) return;
+      settled = true;
+      try {
+        model.terminate();
+      } catch {
+        // ignore
+      }
+      reject(new Error(message || `Failed to load speech model from ${url}`));
+    };
+    model.on('load', (msg: any) => {
+      if (settled) return;
+      if (msg?.result) {
+        settled = true;
+        resolve(model);
+      } else {
+        fail();
+      }
+    });
+    model.on('error', (msg: any) => fail(msg?.error));
+  });
+}
+
+/**
  * Load (or reuse) the default Vosk WASM model.
  * Uses the stable `/models/vosk-model-small-en-us-0.15.tar.gz` (or `.tar` in Android APK) URL first so
  * vosk-browser's Emscripten IDBFS (`/vosk/.../extracted.ok`) persists the
@@ -64,7 +97,7 @@ export async function getOrLoadDefaultVoskModel(): Promise<any> {
     let primaryErr: Error | null = null;
     for (const url of DEFAULT_MODEL_URLS) {
       try {
-        return await Vosk.createModel(url);
+        return await createModel(Vosk, url);
       } catch (err) {
         primaryErr = err instanceof Error ? err : new Error(String(err));
       }
@@ -84,7 +117,7 @@ export async function getOrLoadDefaultVoskModel(): Promise<any> {
       const blob = new Blob([cached], { type: 'application/gzip' });
       const objectUrl = URL.createObjectURL(blob);
       try {
-        return await Vosk.createModel(objectUrl);
+        return await createModel(Vosk, objectUrl);
       } finally {
         URL.revokeObjectURL(objectUrl);
       }
@@ -123,10 +156,10 @@ export async function createVoskSTT(
     if (modelSource) {
       ownsCustomModel = true;
       if (typeof modelSource === 'string') {
-        model = await Vosk.createModel(modelSource);
+        model = await createModel(Vosk, modelSource);
       } else {
         createdObjectUrl = URL.createObjectURL(modelSource);
-        model = await Vosk.createModel(createdObjectUrl);
+        model = await createModel(Vosk, createdObjectUrl);
       }
     } else {
       model = await getOrLoadDefaultVoskModel();

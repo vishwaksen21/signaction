@@ -39,6 +39,8 @@ export default function RealtimePage() {
   const mediaRecorderRef = useRef<{ stop: () => void } | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const inFlightRef = useRef(false);
+  // Words recognised but not yet ended by a pause. Kept so stopping doesn't throw them away.
+  const pendingRef = useRef('');
 
   const transcript = [committedTranscript, partialTranscript]
     .filter(Boolean)
@@ -65,6 +67,14 @@ export default function RealtimePage() {
   const stop = useCallback(() => {
     setRunning(false);
     setPartialTranscript('');
+    const pending = pendingRef.current.trim();
+    pendingRef.current = '';
+    if (pending) {
+      setCommittedTranscript((prev) => (prev ? `${prev} ${pending}` : pending));
+      const result = translateTextOffline(pending, { allowOnlineFallback: false });
+      setTokens(result.tokens);
+      setGestures(result.gestures);
+    }
     inFlightRef.current = false;
     try {
       mediaRecorderRef.current?.stop();
@@ -121,6 +131,7 @@ export default function RealtimePage() {
     setError(null);
     setCommittedTranscript('');
     setPartialTranscript('');
+    pendingRef.current = '';
     setTokens([]);
     setGestures([]);
 
@@ -214,9 +225,11 @@ export default function RealtimePage() {
 
         const stt = await createVoskSTT({
           onPartial: (text) => {
+            pendingRef.current = text;
             setPartialTranscript(text);
           },
           onResult: (text) => {
+            pendingRef.current = '';
             setPartialTranscript('');
             const clean = text.trim();
             if (!clean) return;
