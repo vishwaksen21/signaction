@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, Globe, Hand, Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Type } from 'lucide-react';
 import { SignViewer } from '../sign-viewer';
 import { SegmentedControl } from '../ui/segmented-control';
@@ -123,9 +123,17 @@ export function SignPlayer({
 
   if (gestures.length === 0) {
     return (
-      <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl bg-fill/[0.08] p-6 text-center">
-        <Hand size={28} strokeWidth={1.75} className="text-label-tertiary" aria-hidden="true" />
-        <p className="mt-3 text-headline text-label">Signs play here</p>
+      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-tint to-surface p-6 text-center shadow-card ring-1 ring-separator/[0.08]">
+        <motion.span
+          aria-hidden="true"
+          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-accent shadow-card"
+          animate={reduceMotion ? undefined : { rotate: [0, 14, -8, 14, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 2.2, ease: 'easeInOut' }}
+          style={{ transformOrigin: '70% 90%' }}
+        >
+          <Hand size={26} strokeWidth={1.75} />
+        </motion.span>
+        <p className="mt-4 text-headline text-label">Signs play here</p>
         <p className="mt-1 max-w-[18rem] text-footnote text-label-secondary">
           {emptyHint}
         </p>
@@ -147,7 +155,7 @@ export function SignPlayer({
       )}
 
       {/* Stage: always 16:9 with object-contain, so hands and face are never cropped. */}
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-stage">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[1.5rem] bg-stage shadow-[0_24px_48px_-24px_rgba(10,22,46,0.55)] ring-1 ring-black/5">
         <SignViewer
           key={`${index}-${replayNonce}`}
           url={gestures[index]}
@@ -160,9 +168,19 @@ export function SignPlayer({
       {/* Current sign */}
       <div className="flex items-end justify-between gap-4" aria-live="polite">
         <div className="min-w-0">
-          <p className="text-title-1 text-label [overflow-wrap:anywhere]" title={currentLabel}>
-            {currentLabel}
-          </p>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.p
+              key={`${index}-${currentLabel}`}
+              initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="text-title-1 tracking-[-0.025em] text-label [overflow-wrap:anywhere]"
+              title={currentLabel}
+            >
+              {currentLabel}
+            </motion.p>
+          </AnimatePresence>
           <p className="mt-0.5 text-footnote text-label-secondary">
             {currentSegment?.kind === 'spelled'
               ? `Spelling “${currentSegment.word}”, letter ${currentSegment.letters.findIndex((l) => l.index === index) + 1} of ${currentSegment.letters.length}`
@@ -196,11 +214,13 @@ export function SignPlayer({
           <IconButton label="Previous sign" onClick={() => jumpTo(index - 1)} disabled={index === 0}>
             <SkipBack size={22} strokeWidth={1.75} />
           </IconButton>
-          <button
+          <motion.button
             type="button"
             onClick={togglePlay}
+            whileTap={{ scale: 0.88 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 22 }}
             aria-label={ended ? 'Play all signs again' : playing ? 'Pause' : 'Play'}
-            className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-fill text-accent-on transition-[transform,background-color] duration-150 active:scale-95 active:bg-accent-fill-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-[#2B74FF] to-[#0757E8] text-white shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
             {ended ? (
               <RotateCcw size={22} strokeWidth={2} />
@@ -209,7 +229,7 @@ export function SignPlayer({
             ) : (
               <Play size={22} strokeWidth={2} className="ml-0.5 fill-current" />
             )}
-          </button>
+          </motion.button>
           <IconButton label="Next sign" onClick={() => jumpTo(index + 1)} disabled={index >= gestures.length - 1}>
             <SkipForward size={22} strokeWidth={1.75} />
           </IconButton>
@@ -296,11 +316,11 @@ function TokenChip({
       aria-label={`Play sign ${label}${online ? ', video from YouTube' : ''}`}
       title={label}
       className={cn(
-        'relative flex min-h-[44px] max-w-[12rem] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-subhead font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        'relative flex min-h-[44px] max-w-[12rem] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-subhead font-semibold transition-[color,background-color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         active ? 'text-accent-on' : played ? 'bg-fill/[0.08] text-label-secondary' : 'bg-fill/[0.12] text-label'
       )}
     >
-      {active && <motion.span layoutId="active-sign" transition={spring} className="absolute inset-0 rounded-xl bg-accent-fill" />}
+      {active && <motion.span layoutId="active-sign" transition={spring} className="absolute inset-0 rounded-xl bg-gradient-to-b from-[#2B74FF] to-[#0757E8] shadow-glow" />}
       {online && <Globe size={14} strokeWidth={2} className="relative shrink-0" aria-hidden="true" />}
       <span className="relative truncate">{label}</span>
     </button>
@@ -341,7 +361,7 @@ function SpelledGroup({
                     : 'border-separator/50 text-label'
               )}
             >
-              {active && <motion.span layoutId="active-sign" transition={spring} className="absolute inset-0 rounded-xl bg-accent-fill" />}
+              {active && <motion.span layoutId="active-sign" transition={spring} className="absolute inset-0 rounded-xl bg-gradient-to-b from-[#2B74FF] to-[#0757E8] shadow-glow" />}
               <span className="relative">{letter.label}</span>
             </button>
           );
@@ -394,7 +414,7 @@ function ReplayButton({ onClick, className }: { onClick: () => void; className?:
 function PlayerSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Translating">
-      <div className="aspect-video w-full animate-pulse rounded-2xl bg-fill/[0.14]" />
+      <div className="aspect-video w-full animate-pulse rounded-[1.5rem] bg-fill/[0.14]" />
       <div className="flex items-end justify-between">
         <div className="space-y-2">
           <div className="h-7 w-32 animate-pulse rounded-lg bg-fill/[0.14]" />

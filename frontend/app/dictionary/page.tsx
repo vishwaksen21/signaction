@@ -213,7 +213,7 @@ export default function DictionaryPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search signs"
               aria-label="Search signs"
-              className="h-11 w-full rounded-xl bg-fill/[0.12] pl-10 pr-11 text-body text-label placeholder:text-label-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-2xl bg-surface pl-10 pr-11 text-body text-label shadow-card ring-1 ring-separator/[0.08] transition-shadow placeholder:text-label-tertiary focus:outline-none focus-visible:shadow-[0_0_0_4px_rgb(var(--c-accent)/0.14)] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
               <button
@@ -240,7 +240,7 @@ export default function DictionaryPage() {
           />
 
           {/* First letter */}
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="First letter">
+          <div className="-mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-2 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="First letter">
             <LetterChip active={letter === ''} onClick={() => setLetter('')}>
               All
             </LetterChip>
@@ -264,7 +264,7 @@ export default function DictionaryPage() {
           )}
 
           {isLoading ? (
-            <div className="overflow-hidden rounded-xl bg-surface ring-1 ring-separator/15" aria-busy="true" aria-label="Loading signs">
+            <div className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-separator/[0.08]" aria-busy="true" aria-label="Loading signs">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="flex h-[52px] items-center border-b border-separator/15 px-4 last:border-b-0">
                   <div style={{ width: `${30 + ((i * 17) % 40)}%` }}>
@@ -282,9 +282,16 @@ export default function DictionaryPage() {
               </p>
 
               {sections.map((section) => (
-                <section key={section.key} aria-label={section.key}>
-                  <h2 className="px-1 pb-1.5 text-footnote font-semibold text-label-secondary">{section.key}</h2>
-                  <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-separator/15">
+                <motion.section
+                  key={section.key}
+                  aria-label={section.key}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <h2 className="px-1 pb-1.5 text-footnote font-bold text-accent">{section.key}</h2>
+                  <ul className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-separator/[0.08]">
                     {section.rows.map(({ item, index }) => {
                       const label = formatToken(item.token).trim();
                       return (
@@ -310,7 +317,7 @@ export default function DictionaryPage() {
                       );
                     })}
                   </ul>
-                </section>
+                </motion.section>
               ))}
 
               {filtered.length > visibleCount && (
@@ -359,7 +366,7 @@ export default function DictionaryPage() {
         {selectedSign && (
           <motion.div
             key="sheet"
-            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-6"
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 backdrop-blur-[2px] sm:items-center sm:p-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -375,7 +382,7 @@ export default function DictionaryPage() {
               exit={{ y: '100%' }}
               transition={spring}
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-2xl bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-sheet sm:max-w-lg sm:rounded-2xl"
+              className="flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[1.75rem] bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-sheet sm:max-w-lg sm:rounded-[1.75rem]"
             >
               <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-fill/30 sm:hidden" aria-hidden="true" />
 
@@ -435,7 +442,7 @@ export default function DictionaryPage() {
                 <Link
                   href={`/translator?text=${encodeURIComponent(selectedSign.token.replace(/_/g, ' '))}`}
                   onClick={() => setSelectedSignIndex(null)}
-                  className="flex min-h-[50px] items-center justify-center rounded-xl bg-accent-fill px-4 text-headline text-accent-on transition-colors active:bg-accent-fill-pressed"
+                  className="flex min-h-[52px] items-center justify-center rounded-2xl bg-gradient-to-b from-[#2B74FF] to-[#0757E8] px-4 text-headline text-white shadow-glow transition-transform active:scale-[0.97]"
                 >
                   Use in Translator
                 </Link>
@@ -457,7 +464,7 @@ export default function DictionaryPage() {
       {SHOW_BREAK_UI && (
       <aside
         aria-label="Break-UI dataset switcher"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 left-1/2 -translate-x-1/2 z-[40] bg-slate-900/95 dark:bg-black/95 text-white backdrop-blur-md px-2 py-1.5 rounded-full shadow-2xl border border-slate-700/80 flex items-center gap-1 font-sans text-xs select-none max-w-[95vw] overflow-x-auto no-scrollbar"
+        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 left-1/2 -translate-x-1/2 z-[40] bg-slate-900/95 dark:bg-black/95 text-white backdrop-blur-md px-2 py-1.5 rounded-full shadow-2xl border border-slate-700/80 flex items-center gap-1 font-sans text-xs select-none max-w-[95vw] overflow-x-auto no-scrollbar"
       >
         <span className="text-[10px] uppercase font-bold text-slate-400 px-2 tracking-wider shrink-0">
           Break-UI:
@@ -513,8 +520,8 @@ function LetterChip({
       aria-pressed={active}
       aria-label={ariaLabel}
       className={cn(
-        'flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full px-3 text-subhead font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-        active ? 'bg-accent-fill text-accent-on' : 'bg-fill/[0.10] text-label active:bg-fill/[0.2]'
+        'flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full px-3 text-subhead font-medium transition-[color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        active ? 'bg-gradient-to-b from-[#2B74FF] to-[#0757E8] text-white shadow-[0_4px_10px_-3px_rgba(7,87,232,0.6)]' : 'bg-surface text-label shadow-[0_2px_6px_-2px_rgba(10,22,46,0.14)] ring-1 ring-separator/[0.08] active:scale-95'
       )}
     >
       {children}

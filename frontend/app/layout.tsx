@@ -6,6 +6,7 @@ import { Navbar } from '../components/navbar';
 import { Footer } from '../components/footer';
 import { ServiceWorkerRegister } from '../components/sw-register';
 import { TabBar } from '../components/app/tab-bar';
+import { Splash } from '../components/splash';
 import { IS_APP_BUILD } from '../lib/app-build';
 
 // Self-hosted at build time, so it also works offline inside the Android app.
@@ -61,11 +62,13 @@ export default function RootLayout({
       <body
         className={
           IS_APP_BUILD
-            ? 'min-h-[100dvh] flex flex-col bg-canvas text-label'
+            ? // `app` switches the colour tokens to the Android app's palette.
+              'app min-h-[100dvh] flex flex-col bg-canvas text-label'
             : // `site` switches the colour tokens to the website's blue-only palette.
               'site min-h-[100dvh] flex flex-col bg-canvas text-label'
         }
       >
+        <Splash />
         <Providers>
           {IS_APP_BUILD ? (
             // Android app: its own frame, with a tab bar and none of the website's chrome.

@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, Cloud, Loader2, Mic, Smartphone, Square, Upload, WifiOff, X } from 'lucide-react';
+import { AlertCircle, Cloud, Loader2, Smartphone, Upload, WifiOff, X } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
 import { Notice } from '../ui/notice';
+import { MicButton } from '../ui/mic-button';
 import { useAudioRecorder } from '../../hooks/use-audio-recorder';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import { haptic } from '../../lib/haptics';
@@ -101,7 +102,7 @@ function TextInput({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl bg-surface ring-1 ring-separator/15 transition-shadow focus-within:ring-2 focus-within:ring-accent">
+      <div className="rounded-2xl bg-surface shadow-card ring-1 ring-separator/[0.08] transition-shadow duration-200 focus-within:shadow-[0_0_0_4px_rgb(var(--c-accent)/0.14)] focus-within:ring-2 focus-within:ring-accent">
         <label htmlFor="translate-text" className="sr-only">
           Text to translate
         </label>
@@ -147,19 +148,23 @@ function TextInput({
       {!text && (
         <div className="flex flex-col gap-2">
           <span className="text-footnote text-label-secondary">Try an example</span>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
-            {EXAMPLES.map((phrase) => (
-              <button
+          <div className="no-scrollbar -mx-4 -my-2 flex gap-2 overflow-x-auto px-4 py-2 lg:mx-0 lg:flex-wrap lg:px-0">
+            {EXAMPLES.map((phrase, i) => (
+              <motion.button
                 key={phrase}
                 type="button"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.15 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                whileTap={{ scale: 0.94 }}
                 onClick={() => {
                   onTextChange(phrase);
                   submit(phrase);
                 }}
-                className="min-h-[44px] shrink-0 rounded-xl bg-fill/[0.12] px-3.5 text-subhead font-medium text-label transition-colors hover:bg-fill/[0.18] active:bg-fill/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-[44px] shrink-0 rounded-full bg-surface px-4 text-subhead font-medium text-label shadow-[0_2px_6px_-2px_rgba(10,22,46,0.14)] ring-1 ring-separator/[0.08] transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {phrase}
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -208,36 +213,17 @@ function VoiceInput({ onSubmit, loading }: { onSubmit: (file: File) => void; loa
       : 'Tap to record';
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl bg-surface px-4 py-6 ring-1 ring-separator/15">
-      <button
-        type="button"
+    <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-6 shadow-card ring-1 ring-separator/[0.08]">
+      <MicButton
+        active={recording}
+        busy={busy}
+        disabled={busy}
         onClick={() => {
           haptic('tap');
           recording ? stop() : start();
         }}
-        disabled={busy}
-        aria-label={recording ? 'Stop recording and translate' : 'Start recording'}
-        className={cn(
-          'relative flex h-20 w-20 items-center justify-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-          recording ? 'bg-danger text-white' : 'bg-accent-fill text-accent-on'
-        )}
-      >
-        {recording && (
-          <motion.span
-            className="absolute inset-0 rounded-full border-2 border-danger"
-            animate={{ scale: [1, 1.25], opacity: [0.6, 0] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
-            aria-hidden="true"
-          />
-        )}
-        {busy ? (
-          <Loader2 size={28} className="animate-spin" />
-        ) : recording ? (
-          <Square size={24} className="fill-current" />
-        ) : (
-          <Mic size={30} strokeWidth={1.75} />
-        )}
-      </button>
+        label={recording ? 'Stop recording and translate' : 'Start recording'}
+      />
       <p className="text-subhead tabular-nums text-label-secondary" aria-live="polite">
         {status}
       </p>
@@ -296,7 +282,7 @@ function PrivacyLine({
           </Link>
         }
       >
-        You’re offline. Voice needs the offline speech model (about 40 MB) on this device.
+        You’re offline. Voice needs the offline speech model (about 70 MB) on this device.
       </Notice>
     );
   }
@@ -341,7 +327,7 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-accent-fill px-5 text-headline text-accent-on transition-[transform,background-color,opacity] duration-150 hover:bg-accent-fill-pressed active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+      className="relative inline-flex min-h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-b from-[#2B74FF] to-[#0757E8] px-5 text-headline text-white shadow-glow transition-[transform,opacity,box-shadow] duration-150 hover:brightness-110 active:scale-[0.97] disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
       {loading && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
       {children}

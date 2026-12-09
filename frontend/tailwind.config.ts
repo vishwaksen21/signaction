@@ -98,6 +98,8 @@ const config: Config = {
         'apple-product': '0 10px 40px rgba(7, 87, 232, 0.08)',
         // The only elevation in the design system: sheets and popovers
         sheet: '0 -1px 0 rgba(0,0,0,0.04), 0 12px 40px rgba(0,0,0,0.18)',
+        card: 'var(--shadow-card)',
+        glow: 'var(--shadow-glow)',
       },
       backdropBlur: {
         'xs': '2px',

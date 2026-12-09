@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
-import { AlertCircle, Cloud, Download, Loader2, Mic, Smartphone, Square } from 'lucide-react';
+import { AlertCircle, Cloud, Download, Smartphone } from 'lucide-react';
 import { PageFrame } from '../../components/page-frame';
 import { SignPlayer } from '../../components/translator/sign-player';
 import { SegmentedControl } from '../../components/ui/segmented-control';
 import { Notice } from '../../components/ui/notice';
+import { MicButton } from '../../components/ui/mic-button';
 import { translateSpeechOnce } from '../../lib/api';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import {
@@ -17,7 +18,6 @@ import {
 import type { ModelDownloadProgress } from '../../lib/offline-translate';
 import { isNativeApk } from '../../lib/platform';
 import { haptic } from '../../lib/haptics';
-import { cn } from '../../lib/utils';
 
 type Mode = 'online' | 'offline';
 
@@ -272,7 +272,7 @@ export default function RealtimePage() {
             )}
 
             {(downloading || needsModel) && (
-              <div className="rounded-xl bg-surface p-4 ring-1 ring-separator/15">
+              <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-separator/[0.08]">
                 <p className="text-headline text-label">Speech model</p>
                 <p className="mt-1 text-footnote text-label-secondary">
                   Listening on this device needs a one-time download. It’s kept in this browser.
@@ -304,43 +304,24 @@ export default function RealtimePage() {
               </div>
             )}
 
-            <div className="flex flex-col items-center gap-4 rounded-xl bg-surface px-4 py-6 ring-1 ring-separator/15">
-              <button
-                type="button"
+            <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-6 shadow-card ring-1 ring-separator/[0.08]">
+              <MicButton
+                active={running}
+                busy={downloading}
+                disabled={downloading || needsModel}
                 onClick={() => {
                   haptic('tap');
                   if (running) stop();
                   else start();
                 }}
-                disabled={downloading || needsModel}
-                aria-label={running ? 'Stop listening' : 'Start listening'}
-                className={cn(
-                  'relative flex h-20 w-20 items-center justify-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                  running ? 'bg-danger text-white' : 'bg-accent-fill text-accent-on'
-                )}
-              >
-                {running && (
-                  <motion.span
-                    className="absolute inset-0 rounded-full border-2 border-danger"
-                    animate={{ scale: [1, 1.25], opacity: [0.6, 0] }}
-                    transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
-                    aria-hidden="true"
-                  />
-                )}
-                {downloading ? (
-                  <Loader2 size={28} className="animate-spin" />
-                ) : running ? (
-                  <Square size={24} className="fill-current" />
-                ) : (
-                  <Mic size={30} strokeWidth={1.75} />
-                )}
-              </button>
+                label={running ? 'Stop listening' : 'Start listening'}
+              />
               <p className="text-subhead text-label-secondary" aria-live="polite">
                 {running ? 'Listening. Tap to stop.' : 'Tap to start listening'}
               </p>
             </div>
 
-            <div className="rounded-xl bg-surface p-4 ring-1 ring-separator/15">
+            <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-separator/[0.08]">
               <p className="text-footnote font-medium text-label-secondary">Heard</p>
               <p className="mt-1 min-h-[3rem] text-body [overflow-wrap:anywhere]" aria-live="polite">
                 {transcript ? (

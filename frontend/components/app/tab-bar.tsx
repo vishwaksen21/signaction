@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { AudioLines, BookOpen, Languages, Settings, type LucideIcon } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { cn } from '../../lib/utils';
@@ -45,15 +46,24 @@ export function TabBar() {
     <nav
       aria-label="Tabs"
       className={cn(
-        'glass-chrome fixed inset-x-0 bottom-0 z-40 border-t border-separator/20 bg-canvas/90 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-200 ease-out',
-        keyboardOpen && 'pointer-events-none translate-y-full'
+        'pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] min-[360px]:px-3 transition-transform duration-300 ease-out',
+        keyboardOpen && 'translate-y-[150%]'
       )}
     >
-      <ul className="mx-auto flex h-14 max-w-xl">
+      <motion.ul
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.15 }}
+        className={cn(
+          'glass-chrome mx-auto flex h-[64px] max-w-md items-center gap-0 rounded-[28px] bg-surface/80 px-[4px] min-[360px]:gap-1 min-[360px]:px-[6px] ring-1 ring-separator/10 backdrop-blur-xl backdrop-saturate-150',
+          'shadow-[0_18px_40px_-14px_rgba(10,22,46,0.35)] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.85)]',
+          keyboardOpen ? 'pointer-events-none' : 'pointer-events-auto'
+        )}
+      >
         {TABS.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
-            <li key={href} className="flex min-w-0 flex-1">
+            <li key={href} className="flex h-full min-w-0 flex-1 items-center">
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
@@ -61,19 +71,38 @@ export function TabBar() {
                   if (!active) haptic('select');
                 }}
                 className={cn(
-                  'flex w-full min-w-0 flex-col items-center justify-center gap-0.5 select-none touch-manipulation focus-ring',
-                  active ? 'text-accent' : 'text-label-secondary'
+                  'relative flex h-[52px] w-full min-w-0 flex-col items-center justify-center gap-[2px] rounded-[22px] select-none touch-manipulation transition-colors duration-200 focus-ring',
+                  active ? 'text-accent' : 'text-label-secondary active:text-label'
                 )}
               >
-                <Icon size={24} strokeWidth={active ? 2.1 : 1.6} aria-hidden="true" />
-                <span className={cn('max-w-full truncate px-0.5 text-[min(0.6875rem,13px)] leading-tight', active ? 'font-semibold' : 'font-medium')}>
+                {active && (
+                  <motion.span
+                    layoutId="tab-pill"
+                    className="absolute inset-0 rounded-[22px] bg-accent/[0.12] dark:bg-accent/[0.16]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <motion.span
+                  className="relative"
+                  animate={active ? { y: [0, -3, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  whileTap={{ scale: 0.85 }}
+                >
+                  <Icon size={23} strokeWidth={active ? 2.2 : 1.7} aria-hidden="true" />
+                </motion.span>
+                <span
+                  className={cn(
+                    'relative max-w-full truncate px-0.5 text-[min(0.6875rem,12px)] leading-tight min-[360px]:text-[min(0.6875rem,13px)]',
+                    active ? 'font-semibold' : 'font-medium'
+                  )}
+                >
                   {label}
                 </span>
               </Link>
             </li>
           );
         })}
-      </ul>
+      </motion.ul>
     </nav>
   );
 }

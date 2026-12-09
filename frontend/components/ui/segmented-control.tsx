@@ -35,7 +35,7 @@ export function SegmentedControl<T extends string | number>({
       role="radiogroup"
       aria-label={ariaLabel}
       // At very large text sizes the options scroll sideways instead of spilling off the screen.
-      className={cn('inline-flex max-w-full overflow-x-auto rounded-xl bg-fill/[0.12] p-0.5 no-scrollbar', className)}
+      className={cn('inline-flex max-w-full overflow-x-auto rounded-2xl bg-fill/[0.10] p-1 no-scrollbar', className)}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string | number>({
             aria-label={option.ariaLabel}
             onClick={() => onChange(option.value)}
             className={cn(
-              'relative flex-1 min-h-[44px] whitespace-nowrap rounded-[10px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              'relative flex-1 min-h-[44px] whitespace-nowrap rounded-xl font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               size === 'regular' ? 'px-4 text-subhead' : 'px-[10px] text-footnote',
               selected ? 'text-label' : 'text-label-secondary hover:text-label'
             )}
@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string | number>({
               <motion.span
                 layoutId={`segment-${id}`}
                 transition={spring}
-                className="absolute inset-0 rounded-[10px] bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-fill/40"
+                className="absolute inset-0 rounded-xl bg-surface shadow-[0_2px_8px_-2px_rgba(10,22,46,0.18),0_0_0_0.5px_rgba(10,22,46,0.05)] dark:bg-fill/30"
               />
             )}
             <span className="relative">{option.label}</span>

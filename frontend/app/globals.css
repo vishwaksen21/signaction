@@ -93,6 +93,43 @@
   --c-warning: 110 160 255;
 }
 
+/* Android app (body.app): a cool, blue-tinted palette with soft depth. The website has its own
+   (.site, above); status colours keep their meaning here. Contrast on canvas: label 16.6:1,
+   secondary 6.2:1, accent 5.5:1 (dark: 18.1, 8.7 and 7.2). */
+.app {
+  --c-canvas: 243 246 252;
+  --c-surface: 255 255 255;
+  --c-tint: 232 240 255;
+  --c-fill: 100 116 150;
+  --c-separator: 60 75 110;
+  --c-label: 10 22 46;
+  --c-label-secondary: 78 92 120;
+  --c-label-tertiary: 118 130 156;
+  --c-accent: 7 87 232;
+}
+
+.dark .app {
+  --c-canvas: 5 9 20;
+  --c-surface: 15 22 40;
+  --c-tint: 18 32 64;
+  --c-fill: 130 150 190;
+  --c-separator: 90 110 150;
+  --c-label: 240 244 252;
+  --c-label-secondary: 160 172 198;
+  --c-label-tertiary: 110 122 150;
+  --c-accent: 102 153 255;
+}
+
+/* Soft, layered elevation for cards; in dark mode a faint top highlight does the work instead. */
+:root {
+  --shadow-card: 0 1px 2px rgba(10, 22, 46, 0.04), 0 10px 30px -14px rgba(10, 22, 46, 0.16);
+  --shadow-glow: 0 12px 28px -10px rgba(7, 87, 232, 0.65);
+}
+.dark {
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 30px -16px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 12px 30px -10px rgba(7, 87, 232, 0.8);
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -200,6 +237,119 @@
     width: auto;
     overflow-x: auto;
   }
+}
+
+/* Opening animation (components/splash.tsx). About 2 seconds, then it is gone for good. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #ffffff;
+  animation: splash-out 0.55s cubic-bezier(0.65, 0, 0.35, 1) 1.75s forwards;
+}
+.dark .splash {
+  background: #050914;
+}
+.splash-seen .splash {
+  display: none;
+}
+.splash-glow {
+  position: absolute;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(7, 87, 232, 0.22), rgba(7, 87, 232, 0));
+  opacity: 0;
+  animation: splash-glow 1.4s ease-out 0.15s forwards;
+}
+.splash-ring {
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  margin-top: -3.5rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(7, 87, 232, 0.35);
+  opacity: 0;
+  animation: splash-ring 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+}
+.splash-ring-2 {
+  animation-delay: 0.6s;
+}
+.splash-mark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: splash-mark-out 0.55s cubic-bezier(0.65, 0, 0.35, 1) 1.75s forwards;
+}
+.splash-logo {
+  width: 7rem;
+  height: 7rem;
+  animation: splash-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s both;
+  filter: drop-shadow(0 18px 30px rgba(7, 87, 232, 0.35));
+}
+.splash-name {
+  margin-top: 1.25rem;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #0a162e;
+  opacity: 0;
+  animation: splash-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+}
+.splash-name span {
+  color: #0757e8;
+}
+.dark .splash-name {
+  color: #f0f4fc;
+}
+.dark .splash-name span {
+  color: #6699ff;
+}
+.splash-tagline {
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #4e5c78;
+  opacity: 0;
+  animation: splash-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+}
+.dark .splash-tagline {
+  color: #a0acc6;
+}
+@keyframes splash-pop {
+  0% { transform: scale(0.55) rotate(-12deg); opacity: 0.4; }
+  60% { opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes splash-glow {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-ring {
+  0% { opacity: 0.9; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+@keyframes splash-rise {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes splash-mark-out {
+  to { transform: scale(0.92) translateY(-8px); opacity: 0; }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No popping or ripples: the logo and name are simply there, then fade. */
+  .splash { animation: splash-out 0.3s ease 0.6s forwards !important; }
+  .splash-glow, .splash-ring { display: none; }
+  .splash-logo, .splash-name, .splash-tagline, .splash-mark { animation: none !important; opacity: 1; }
 }
 
 /* Custom scrollbar */
