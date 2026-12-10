@@ -4,6 +4,8 @@
  * Pure regex/heuristics, no external NLP dependencies.
  */
 
+import { KNOWN_SIGN_TOKENS } from './asset-resolver';
+
 export interface GlossResult {
   originalText: string;
   normalizedText: string;
@@ -392,7 +394,9 @@ export function glossify(
 
     // Content words
     let out: string;
-    if (lemmatize) {
+    // A word that is itself a sign ("always", "letter", "this") keeps its form: the rules below
+    // would otherwise trim it to something with no sign ("alway", "let", "thi").
+    if (lemmatize && !KNOWN_SIGN_TOKENS.has(lower.replace(/'/g, '').toUpperCase())) {
       out = simpleLemma(lower);
     } else {
       out = lower;

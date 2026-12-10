@@ -106,10 +106,12 @@ export async function translateText(req: TranslateTextRequest): Promise<Translat
   }
 
   try {
+    const { normalizeCasualEnglish } = await import('./casual-english');
     const data = await http<TranslateResponse>('/translate-text', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(req),
+      // The server gets the same plain-English reading of slang as the on-device translator.
+      body: JSON.stringify({ ...req, text: normalizeCasualEnglish(req.text).text }),
     });
     return { ...data, gestures: (data.gestures || []).map(resolveApiUrl) };
   } catch {

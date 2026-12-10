@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Globe, Hand, Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Type } from 'lucide-react';
+import { AlertCircle, Globe, Hand, MessageCircle, Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Type } from 'lucide-react';
 import { SignViewer } from '../sign-viewer';
 import { SegmentedControl } from '../ui/segmented-control';
 import { Notice } from '../ui/notice';
 import { buildSegments, findUnsignableWords, formatToken, type SignSegment } from '../../lib/sign-sequence';
+import { normalizeCasualEnglish } from '../../lib/casual-english';
 import { haptic } from '../../lib/haptics';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
@@ -73,7 +74,15 @@ export function SignPlayer({
     });
   }, [gestures.length]);
 
-  const segments = useMemo(() => buildSegments(tokens, gestures, sourceText), [tokens, gestures, sourceText]);
+  // How casual words were read ("wassup" → "hello how are you"), so a redirect is never silent.
+  const casual = useMemo(() => normalizeCasualEnglish(sourceText), [sourceText]);
+  // Spelled words can come from the typed text or its plain reading ("sry" is spelled as "sorry").
+  const segments = useMemo(
+    () => buildSegments(tokens, gestures, `${sourceText} ${casual.text}`),
+    [tokens, gestures, sourceText, casual.text]
+  );
+  const readings = casual.changes.filter((c) => c.to);
+  const leftOut = casual.changes.filter((c) => !c.to).map((c) => c.from);
   const unsignable = useMemo(() => findUnsignableWords(sourceText), [sourceText]);
   const spelledWords = useMemo(
     () => Array.from(new Set(segments.flatMap((s) => (s.kind === 'spelled' ? [s.word] : [])))),
@@ -269,8 +278,28 @@ export function SignPlayer({
         </div>
       </div>
 
-      {(spelledWords.length > 0 || onlineSigns.length > 0 || unsignable.length > 0) && (
+      {(casual.changes.length > 0 || spelledWords.length > 0 || onlineSigns.length > 0 || unsignable.length > 0) && (
         <div className="flex flex-col gap-2 border-t border-separator/20 pt-4">
+          {casual.changes.length > 0 && (
+            <Notice icon={<MessageCircle size={16} strokeWidth={1.75} />}>
+              {readings.length > 0 && (
+                <>
+                  Read{' '}
+                  {readings.map((c, k) => (
+                    <span key={k}>
+                      {k > 0 && (k === readings.length - 1 ? ' and ' : ', ')}“{c.from}” as “{c.to}”
+                    </span>
+                  ))}
+                  .{' '}
+                </>
+              )}
+              {leftOut.length > 0 && (
+                <>
+                  {quoteList(leftOut)} {leftOut.length === 1 ? 'was' : 'were'} left out.
+                </>
+              )}
+            </Notice>
+          )}
           {spelledWords.length > 0 && (
             <Notice icon={<Type size={16} strokeWidth={1.75} />}>
               No sign for {quoteList(spelledWords)}, so {spelledWords.length === 1 ? 'it is' : 'they are'} spelled

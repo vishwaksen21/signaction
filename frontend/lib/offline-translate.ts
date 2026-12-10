@@ -5,6 +5,7 @@
  */
 
 import { glossify, type GlossResult } from './glossify';
+import { normalizeCasualEnglish } from './casual-english';
 import { resolveTokensWithFingerspelling, resolveGestureUrls } from './asset-resolver';
 import { createVoskSTT, type VoskSTT, type VoskSTTOptions } from './vosk-stt';
 import { isModelCached, downloadModel, cacheModel } from './model-cache';
@@ -39,7 +40,8 @@ export function translateTextOffline(
 ): OfflineTranslateResult {
   const { assetsBaseUrl = '/assets/signs', allowOnlineFallback = false } = options;
 
-  const glossResult = glossify(text);
+  // "wassup", "thx", "heyyy"… become plain English that has signs.
+  const glossResult = glossify(normalizeCasualEnglish(text).text);
   const { tokens, gestures } = resolveTokensWithFingerspelling(
     glossResult.tokens,
     assetsBaseUrl,
