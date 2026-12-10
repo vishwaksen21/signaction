@@ -364,7 +364,7 @@ export function glossify(
   }
   const tokens: string[] = [];
 
-  for (const word of words) {
+  for (const [position, word] of words.entries()) {
     // Strip leading/trailing punctuation but keep the word
     const cleaned = word.replace(/^[^\w]+|[^\w]+$/g, '');
     if (!cleaned) continue;
@@ -376,7 +376,8 @@ export function glossify(
 
     // Optional stopword filtering (matching Python nlp.py)
     if (removeStopwords && !NEGATION_WORDS.has(lower) && !WH_WORDS.has(lower) && !PRONOUN_MAP[lower] && !AUXILIARIES.has(lower) && lower !== 'name') {
-      if (['a', 'an', 'the'].includes(lower)) continue;
+      // A capital "A" after the first word is the letter ("Plan A", "Vitamin A"), not an article.
+      if (['a', 'an', 'the'].includes(lower) && !(cleaned === 'A' && position > 0)) continue;
     }
 
     // Pronoun mapping

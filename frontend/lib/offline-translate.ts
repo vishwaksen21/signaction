@@ -41,7 +41,7 @@ export function translateTextOffline(
   const { assetsBaseUrl = '/assets/signs', allowOnlineFallback = false } = options;
 
   // "wassup", "thx", "heyyy"… become plain English that has signs.
-  const glossResult = glossify(normalizeCasualEnglish(text).text);
+  const glossResult = glossify(normalizeCasualEnglish(text).text, { removeStopwords: true });
   const { tokens, gestures } = resolveTokensWithFingerspelling(
     glossResult.tokens,
     assetsBaseUrl,
