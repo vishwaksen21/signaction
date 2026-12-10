@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Download } from 'lucide-react';
+import { useBackToClose } from '../../lib/native';
 
 /**
  * "New version available" prompt for the Android app.
@@ -52,6 +53,7 @@ export function UpdatePrompt() {
     }
     setLatest(null);
   };
+  useBackToClose(Boolean(latest), later);
 
   return (
     <AnimatePresence>
@@ -68,7 +70,7 @@ export function UpdatePrompt() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="update-title"
-            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-[1.75rem] bg-surface p-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] text-center shadow-sheet ring-1 ring-separator/10 sm:pb-6"
+            className="max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top,0px))] w-full max-w-sm overflow-y-auto overscroll-contain rounded-[1.75rem] bg-surface p-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] text-center shadow-sheet ring-1 ring-separator/10 sm:pb-6"
             initial={reduce ? { opacity: 0 } : { y: 60, scale: 0.96, opacity: 0 }}
             animate={reduce ? { opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}

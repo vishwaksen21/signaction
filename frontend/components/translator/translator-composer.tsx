@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, Cloud, Loader2, Smartphone, Upload, WifiOff, X } from 'lucide-react';
+import { Cloud, Loader2, Smartphone, Upload, WifiOff, X } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
 import { Notice } from '../ui/notice';
 import { MicButton } from '../ui/mic-button';
+import { MicErrorNotice } from '../ui/mic-error-notice';
 import { useAudioRecorder } from '../../hooks/use-audio-recorder';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import { haptic } from '../../lib/haptics';
 import { fade } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 import { IS_APP_BUILD } from '../../lib/app-build';
+import { useOnBackground } from '../../lib/native';
 
 type Mode = 'text' | 'voice';
 
@@ -182,6 +184,10 @@ function VoiceInput({ onSubmit, loading }: { onSubmit: (file: File) => void; loa
   const [converting, setConverting] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const { recording, error, start, stop } = useAudioRecorder((wav) => onSubmit(wav));
+  // Android stops giving a backgrounded app microphone audio: finish the recording instead.
+  useOnBackground(() => {
+    if (recording) stop();
+  });
 
   useEffect(() => {
     if (!recording) return;
@@ -248,9 +254,7 @@ function VoiceInput({ onSubmit, loading }: { onSubmit: (file: File) => void; loa
       <AnimatePresence>
         {(error || uploadError) && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="w-full">
-            <Notice tone="danger" icon={<AlertCircle size={16} strokeWidth={1.75} />}>
-              {error || uploadError}
-            </Notice>
+            <MicErrorNotice message={(error || uploadError) as string} />
           </motion.div>
         )}
       </AnimatePresence>

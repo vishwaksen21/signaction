@@ -13,8 +13,9 @@ export function Waves({ className }: { className?: string }) {
   ];
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#5B9BFF] opacity-40 blur-3xl" />
-      <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-[#033AA6] opacity-60 blur-3xl" />
+      {/* Soft glows as gradients: a blur filter here, beside the moving waves, left stale drawing on screen in older Android WebViews. */}
+      <div className="absolute -left-32 -top-32 h-96 w-96 bg-[radial-gradient(closest-side,rgba(91,155,255,0.55),transparent)]" />
+      <div className="absolute -right-24 top-1/3 h-80 w-80 bg-[radial-gradient(closest-side,rgba(3,58,166,0.75),transparent)]" />
       {waves.map((w, i) => (
         <motion.svg
           key={i}

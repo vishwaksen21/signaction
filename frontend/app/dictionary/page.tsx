@@ -13,6 +13,7 @@ import { Skeleton } from '../../components/ui/skeleton';
 import type { DictionaryItem } from '../../lib/api';
 import { formatToken, isOnlineGesture } from '../../lib/sign-sequence';
 import { haptic } from '../../lib/haptics';
+import { useBackToClose } from '../../lib/native';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 import {
@@ -140,6 +141,9 @@ export default function DictionaryPage() {
       return prev < filtered.length - 1 ? prev + 1 : 0;
     });
   }, [filtered.length]);
+
+  // Android back button closes the sheet.
+  useBackToClose(selectedSignIndex !== null, () => setSelectedSignIndex(null));
 
   // Keyboard navigation + body scroll lock for modal
   useEffect(() => {

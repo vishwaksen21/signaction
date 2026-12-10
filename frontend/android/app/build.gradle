@@ -7,8 +7,8 @@ android {
         applicationId "com.signaction.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -19,6 +19,9 @@ android {
     }
     buildTypes {
         release {
+            // Signed with the same key as every earlier APK (~/.android/debug.keystore during the build),
+            // so a new version installs over the old one and keeps its data.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

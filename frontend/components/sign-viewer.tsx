@@ -526,7 +526,11 @@ export function SignViewer({
           muted={muted}
           loop={loop}
           controls={controls}
+          // The screen has its own speed buttons; downloading isn't offered.
+          controlsList="nodownload noplaybackrate noremoteplayback"
           disablePictureInPicture
+          // Android's WebView otherwise shows a grey "play" placeholder until the first frame.
+          poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
           onLoadedMetadata={handleMetadataOrCanPlay}
           onCanPlay={handleMetadataOrCanPlay}
           onLoadedData={() => setError(null)}

@@ -7,6 +7,7 @@ import { Footer } from '../components/footer';
 import { ServiceWorkerRegister } from '../components/sw-register';
 import { TabBar } from '../components/app/tab-bar';
 import { UpdatePrompt } from '../components/app/update-prompt';
+import { NativeShell } from '../components/app/native-shell';
 import { Splash } from '../components/splash';
 import { IS_APP_BUILD } from '../lib/app-build';
 
@@ -77,6 +78,7 @@ export default function RootLayout({
               <main className="flex-1 flex flex-col w-full overflow-x-clip">{children}</main>
               <TabBar />
               <UpdatePrompt />
+              <NativeShell />
             </>
           ) : (
             <>

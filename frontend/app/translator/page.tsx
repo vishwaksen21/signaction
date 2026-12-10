@@ -14,8 +14,14 @@ import { fade } from '../../lib/motion';
 import { PageFrame } from '../../components/page-frame';
 import { IS_APP_BUILD } from '../../lib/app-build';
 
+type Saved = { text: string; sourceText: string; heard: string; tokens: string[]; gestures: string[] };
+// The last sentence and its signs, kept while the app is open so switching tabs doesn't lose them.
+let saved: Saved | null = null;
+
 export default function TranslatorPage() {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => saved?.text ?? '');
+  // Signs from before a tab switch, shown paused until the next translation.
+  const [restored, setRestored] = useState<Saved | null>(() => (saved?.gestures.length ? saved : null));
   const [submittedText, setSubmittedText] = useState('');
   const [offlineResult, setOfflineResult] = useState<any>(null);
   const [isOfflineNetwork, setIsOfflineNetwork] = useState(false);
@@ -42,6 +48,7 @@ export default function TranslatorPage() {
       if (!trimmed) return;
       translateSpeech.reset();
       setOfflineResult(null);
+      setRestored(null);
       setSubmittedText(trimmed);
       translateText.mutate(
         { text: trimmed },
@@ -100,6 +107,7 @@ export default function TranslatorPage() {
   const handleTranslateSpeech = (file: File) => {
     translateText.reset();
     setOfflineResult(null);
+    setRestored(null);
     setSubmittedText('');
     translateSpeech.mutate({ file });
     revealResults();
@@ -115,10 +123,15 @@ export default function TranslatorPage() {
     setOfflineResult(null);
   }, []);
 
-  const displayTokens: string[] = active?.tokens ?? offlineResult?.tokens ?? [];
-  const displayGestures: string[] = active?.gestures ?? offlineResult?.gestures ?? [];
-  const transcript = translateSpeech.data?.transcript?.trim() || '';
-  const sourceText = transcript || submittedText;
+  const showRestored = Boolean(restored && !active && !offlineResult && !isLoading);
+  const displayTokens: string[] = active?.tokens ?? offlineResult?.tokens ?? (showRestored ? restored!.tokens : []);
+  const displayGestures: string[] = active?.gestures ?? offlineResult?.gestures ?? (showRestored ? restored!.gestures : []);
+  const transcript = translateSpeech.data?.transcript?.trim() || (showRestored ? restored!.heard : '');
+  const sourceText = transcript || (showRestored ? restored!.sourceText : submittedText);
+
+  useEffect(() => {
+    saved = { text, sourceText, heard: transcript, tokens: displayTokens, gestures: displayGestures };
+  });
   const hasResult = Boolean(active || offlineResult);
   const emptyResult = hasResult && !isLoading && displayGestures.length === 0;
 
@@ -178,6 +191,7 @@ export default function TranslatorPage() {
                   sourceText={sourceText}
                   heard={transcript || undefined}
                   loading={isLoading}
+                  autoPlay={!showRestored}
                 />
               )}
             </section>

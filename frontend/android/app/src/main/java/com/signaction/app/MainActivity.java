@@ -3,20 +3,26 @@ package com.signaction.app;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import androidx.activity.OnBackPressedCallback;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    // Edge-to-edge and safe-area insets are handled by Capacitor's SystemBars (env(safe-area-inset-*) in the page).
+
+    /** The theme the app shows, which the user can set apart from the phone's. Null (follow the phone) until the page reports it. */
+    private Boolean appDark = null;
+
+    void setAppDark(boolean dark) {
+        appDark = dark;
+        runOnUiThread(this::applySystemBarAppearance);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativeShellPlugin.class);
         super.onCreate(savedInstanceState);
 
         applySystemBarAppearance();
@@ -32,35 +38,7 @@ public class MainActivity extends BridgeActivity {
             if (defaultUa != null && !defaultUa.contains("SignActionAPK")) {
                 settings.setUserAgentString(defaultUa + " SignActionAPK/1.0");
             }
-
-            // Apply safe-area & IME insets on Android 15/16+ (targetSdk 36 mandatory edge-to-edge)
-            View targetView = webView.getParent() instanceof View ? (View) webView.getParent() : webView;
-            ViewCompat.setOnApplyWindowInsetsListener(targetView, (v, windowInsets) -> {
-                Insets insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars()
-                        | WindowInsetsCompat.Type.displayCutout()
-                        | WindowInsetsCompat.Type.ime()
-                );
-                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return WindowInsetsCompat.CONSUMED;
-            });
-            ViewCompat.requestApplyInsets(targetView);
         }
-
-        // Navigate WebView history on Android system back gesture/button before exiting Activity
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
-                if (currentWebView != null && currentWebView.canGoBack()) {
-                    currentWebView.goBack();
-                } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
-                    setEnabled(true);
-                }
-            }
-        });
     }
 
     @Override
@@ -70,10 +48,11 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void applySystemBarAppearance() {
-        boolean isNightMode =
-            (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        int bgColor = isNightMode ? Color.parseColor("#050B14") : Color.parseColor("#FAF9F6");
+        boolean isNightMode = appDark != null
+            ? appDark
+            : (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        // The app's canvas colour, seen behind the keyboard and on older WebViews around the page.
+        int bgColor = isNightMode ? Color.parseColor("#050914") : Color.parseColor("#F3F6FC");
         getWindow().getDecorView().setBackgroundColor(bgColor);
 
         WindowInsetsControllerCompat controller =

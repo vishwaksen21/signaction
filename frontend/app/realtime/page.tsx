@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
-import { AlertCircle, Cloud, Download, Smartphone } from 'lucide-react';
+import { Cloud, Download, Smartphone } from 'lucide-react';
 import { PageFrame } from '../../components/page-frame';
 import { SignPlayer } from '../../components/translator/sign-player';
 import { SegmentedControl } from '../../components/ui/segmented-control';
 import { Notice } from '../../components/ui/notice';
 import { MicButton } from '../../components/ui/mic-button';
+import { MicErrorNotice } from '../../components/ui/mic-error-notice';
 import { translateSpeechOnce } from '../../lib/api';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import {
@@ -18,6 +19,8 @@ import {
 import type { ModelDownloadProgress } from '../../lib/offline-translate';
 import { isNativeApk } from '../../lib/platform';
 import { haptic } from '../../lib/haptics';
+import { micErrorMessage } from '../../lib/mic-errors';
+import { useOnBackground } from '../../lib/native';
 
 type Mode = 'online' | 'offline';
 
@@ -83,6 +86,11 @@ export default function RealtimePage() {
     }
     mediaRecorderRef.current = null;
   }, []);
+
+  // Android stops giving a backgrounded app microphone audio: stop listening, keeping what was heard.
+  useOnBackground(() => {
+    if (mediaRecorderRef.current) stop();
+  });
 
   // Cleanup on unmount
   useEffect(() => {
@@ -223,6 +231,9 @@ export default function RealtimePage() {
         // Offline mode: use Vosk WASM in browser (manages its own single mic stream)
         const { createVoskSTT } = await import('../../lib/vosk-stt');
 
+        // stt.start() reports a refused microphone through onError instead of throwing.
+        let starting = true;
+        let startFailed = false;
         const stt = await createVoskSTT({
           onPartial: (text) => {
             pendingRef.current = text;
@@ -239,7 +250,8 @@ export default function RealtimePage() {
             setGestures(result.gestures);
           },
           onError: (err) => {
-            setError(err.message);
+            if (starting) startFailed = true;
+            setError(micErrorMessage(err, native));
           },
         });
 
@@ -251,12 +263,16 @@ export default function RealtimePage() {
         };
 
         await stt.start();
+        starting = false;
+        if (startFailed) {
+          stt.destroy();
+          mediaRecorderRef.current = null;
+          return;
+        }
         setRunning(true);
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to access microphone'
-      );
+      setError(micErrorMessage(err, native));
     }
   }
 
@@ -351,9 +367,7 @@ export default function RealtimePage() {
             </div>
 
             {error && (
-              <Notice tone="danger" icon={<AlertCircle size={16} strokeWidth={1.75} />}>
-                {error}
-              </Notice>
+              <MicErrorNotice message={error} />
             )}
 
             {mode === 'offline' ? (

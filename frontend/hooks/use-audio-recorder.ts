@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { convertToWav16kHz } from '../lib/audio-wav';
+import { micErrorMessage } from '../lib/mic-errors';
+import { isNativeApk } from '../lib/platform';
 
 /**
  * Microphone recording → 16 kHz WAV File. Extracted unchanged from SpeechRecorder
@@ -44,13 +46,8 @@ export function useAudioRecorder(onRecorded: (file: File) => void) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-    } catch (err: any) {
-      const isDenied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
-      setError(
-        isDenied
-          ? 'Microphone permission denied. Please enable microphone access in browser or Android settings.'
-          : 'Unable to access microphone. Check that a microphone is connected and permitted.'
-      );
+    } catch (err) {
+      setError(micErrorMessage(err, isNativeApk()));
       return;
     }
 

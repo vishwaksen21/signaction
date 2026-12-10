@@ -81,9 +81,9 @@ if [ -d "/opt/homebrew/opt/openjdk@21" ]; then
 fi
 
 cd android
-./gradlew assembleDebug -Dorg.gradle.java.home="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
+./gradlew assembleRelease -Dorg.gradle.java.home="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 
-APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+APK_PATH="app/build/outputs/apk/release/app-release.apk"
 if [ -f "$APK_PATH" ]; then
   echo ""
   echo "=== APK built successfully ==="

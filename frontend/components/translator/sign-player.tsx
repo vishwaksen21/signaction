@@ -29,6 +29,7 @@ export function SignPlayer({
   sourceText,
   heard,
   loading,
+  autoPlay = true,
   emptyHint = 'Type or say a sentence, then tap Translate. Each word plays as an Indian Sign Language video.',
 }: {
   gestures: string[];
@@ -38,6 +39,8 @@ export function SignPlayer({
   /** Speech transcript, shown so the user can check what was heard. */
   heard?: string;
   loading?: boolean;
+  /** Start playing as soon as there are signs. Off when re-showing an earlier translation. */
+  autoPlay?: boolean;
   /** What the empty state tells the user to do. */
   emptyHint?: string;
 }) {
@@ -55,7 +58,8 @@ export function SignPlayer({
   useEffect(() => {
     setIndex(0);
     setEnded(false);
-    setPlaying(gestures.length > 0);
+    setPlaying(autoPlay && gestures.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new translation restarts playback
   }, [gesturesKey, gestures.length]);
 
   const handleEnded = useCallback(() => {
