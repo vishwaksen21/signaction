@@ -15,6 +15,7 @@
 
 import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
 import { isNativeApk } from './platform';
+import { findSimilarWord } from './similar-words';
 
 /** Keys: lower case, apostrophes removed, single spaces. Values: plain English ('' drops the word). */
 export const CASUAL_ENGLISH: Record<string, string> = {
@@ -335,6 +336,15 @@ export function normalizeCasualEnglish(
     }
 
     const word = words[i];
+    if (!matched) {
+      // A plain word with no sign of its own: use a dictionary word with the same meaning,
+      // unless the word (or its singular) has its own online sign that can play right now.
+      const similar = findSimilarWord(word.key);
+      if (similar && !(allowOnlineSigns && (getYoutubeVideoUrl(word.key) || getYoutubeVideoUrl(similar.base)))) {
+        matched = 1;
+        target = similar.target;
+      }
+    }
     if (matched) {
       const last = words[i + matched - 1];
       const from = text.slice(word.start, last.end);
