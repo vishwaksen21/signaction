@@ -19,6 +19,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; download?:
       { href: '/offline-setup', label: 'Use offline in your browser' },
       { href: OFFICIAL_APK_DOWNLOAD_URL, label: `Android app (${OFFICIAL_APK_SIZE_LABEL})`, download: true },
       { href: '/api-status', label: 'Service status' },
+      { href: '/privacy', label: 'Privacy' },
       { href: 'https://github.com/vishwaksen21/signaction', label: 'Source code', external: true },
     ],
   },

@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronRight, MessageSquareText, Siren, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, History, MessageSquareText, Siren, Star, X, type LucideIcon } from 'lucide-react';
 import { SignPlayer } from './sign-player';
 import { EMERGENCY_PHRASES, PHRASEBOOK } from '../../lib/phrasebook';
 import { translateTextOffline } from '../../lib/offline-translate';
 import { useBackToClose } from '../../lib/native';
+import { useSavedSentences } from '../../lib/saved-sentences';
 import { haptic } from '../../lib/haptics';
 import { cn } from '../../lib/utils';
 
@@ -173,16 +174,23 @@ function FullScreen({
 }
 
 function Phrasebook({ onPick }: { onPick: (phrase: string) => void }) {
-  const [topic, setTopic] = useState(PHRASEBOOK[0].id);
-  const current = PHRASEBOOK.find((t) => t.id === topic) ?? PHRASEBOOK[0];
+  const { saved, recent, toggleSaved, clearRecent } = useSavedSentences();
+  // Your own sentences come first, when there are any.
+  const topics = [
+    ...(saved.length ? [{ id: 'saved', label: 'Saved', phrases: saved }] : []),
+    ...(recent.length ? [{ id: 'recent', label: 'Recent', phrases: recent }] : []),
+    ...PHRASEBOOK,
+  ];
+  const [topic, setTopic] = useState(topics[0].id);
+  const current = topics.find((t) => t.id === topic) ?? topics[0];
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-subhead text-label-secondary">Tap a sentence to see it in signs. You can edit it afterwards.</p>
 
       <div role="group" aria-label="Topic" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-        {PHRASEBOOK.map((t) => {
-          const active = t.id === topic;
+        {topics.map((t) => {
+          const active = t.id === current.id;
           return (
             <button
               key={t.id}
@@ -193,10 +201,12 @@ function Phrasebook({ onPick }: { onPick: (phrase: string) => void }) {
                 setTopic(t.id);
               }}
               className={cn(
-                'min-h-[44px] shrink-0 rounded-full px-4 text-subhead font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-subhead font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 active ? 'bg-accent-fill text-accent-on' : 'bg-surface text-label ring-1 ring-separator/[0.1] hover:text-accent'
               )}
             >
+              {t.id === 'saved' && <Star size={15} strokeWidth={2} fill="currentColor" aria-hidden="true" />}
+              {t.id === 'recent' && <History size={15} strokeWidth={2} aria-hidden="true" />}
               {t.label}
             </button>
           );
@@ -205,21 +215,53 @@ function Phrasebook({ onPick }: { onPick: (phrase: string) => void }) {
 
       <ul className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-separator/[0.08]">
         {current.phrases.map((phrase) => (
-          <li key={phrase} className="border-b border-separator/10 last:border-b-0">
+          <li key={phrase} className="flex items-center border-b border-separator/10 last:border-b-0">
             <button
               type="button"
               onClick={() => {
                 haptic('tap');
                 onPick(phrase);
               }}
-              className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 text-left text-body text-label transition-colors hover:bg-fill/[0.06] focus-visible:bg-fill/[0.08] focus-visible:outline-none"
+              className="flex min-h-[56px] min-w-0 flex-1 items-center justify-between gap-3 px-4 text-left text-body text-label transition-colors hover:bg-fill/[0.06] focus-visible:bg-fill/[0.08] focus-visible:outline-none"
             >
-              {phrase}
-              <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-label-tertiary" aria-hidden="true" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{phrase}</span>
+              {current.id !== 'saved' && (
+                <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-label-tertiary" aria-hidden="true" />
+              )}
             </button>
+            {current.id === 'saved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('select');
+                  toggleSaved(phrase);
+                }}
+                aria-label={`Remove “${phrase}” from Saved`}
+                className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-accent hover:bg-fill/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Star size={20} strokeWidth={2} fill="currentColor" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
+
+      {current.id === 'recent' && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic('select');
+            clearRecent();
+            setTopic(saved.length ? 'saved' : PHRASEBOOK[0].id);
+          }}
+          className="self-start inline-flex min-h-[44px] items-center px-1 text-subhead font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Clear recent
+        </button>
+      )}
+      {(current.id === 'saved' || current.id === 'recent') && (
+        <p className="text-footnote text-label-secondary">Kept on this device only.</p>
+      )}
     </div>
   );
 }

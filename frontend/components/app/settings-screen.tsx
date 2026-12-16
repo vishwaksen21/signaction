@@ -2,8 +2,9 @@
 
 import type { ReactNode } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { BookOpen, Check, Hand, Languages, Mic, Monitor, Moon, ShieldCheck, Sun, Type, WifiOff, type LucideIcon } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Hand, Languages, Mic, Monitor, Moon, ShieldCheck, Sun, Type, WifiOff, type LucideIcon } from 'lucide-react';
 import { PageFrame } from '../page-frame';
 import { useTheme, type ThemePreference } from '../../lib/theme-context';
 import { useDictionary } from '../../hooks/use-dictionary';
@@ -132,6 +133,14 @@ export function SettingsScreen() {
         <Group index={3} title="About">
           <Row icon={Languages} label="Sign language" value="Indian Sign Language" />
           {items.length > 0 && <Row icon={BookOpen} label="Signs in the dictionary" value={format(items.length)} />}
+          <Link
+            href="/privacy"
+            className="flex min-h-[52px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-fill/[0.06] focus-visible:bg-fill/[0.08] focus-visible:outline-none"
+          >
+            <IconTile icon={ShieldCheck} />
+            <span className="min-w-0 flex-1 text-body text-label">Privacy policy</span>
+            <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-label-tertiary" aria-hidden="true" />
+          </Link>
         </Group>
       </div>
     </PageFrame>
