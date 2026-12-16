@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, MessageSquareText, Siren, X, type LucideIcon } from 'lucide-react';
 import { SignPlayer } from './sign-player';
@@ -93,7 +94,10 @@ function Tile({
   );
 }
 
-/** A screen that covers the app, closed with the X, Escape or Android's back button. */
+/**
+ * A screen that covers the app, closed with the X, Escape or Android's back button. Rendered into
+ * <body> so the sticky input column it is opened from can't trap it under the rest of the page.
+ */
 function FullScreen({
   open,
   title,
@@ -128,7 +132,11 @@ function FullScreen({
     };
   }, [open]);
 
-  return (
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -159,7 +167,8 @@ function FullScreen({
           <div className="mx-auto max-w-2xl px-4 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)] pt-4">{children}</div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 
