@@ -10,6 +10,7 @@ import { buildSegments, findUnsignableWords, formatToken, type SignSegment } fro
 import { normalizeCasualEnglish } from '../../lib/casual-english';
 import { haptic } from '../../lib/haptics';
 import { isNativeApk } from '../../lib/platform';
+import { suggestWord } from '../../lib/suggest';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 
@@ -33,6 +34,7 @@ export function SignPlayer({
   loading,
   autoPlay = true,
   emptyHint = 'Type or say a sentence, then tap Translate. Each word plays as an Indian Sign Language video.',
+  onFixWord,
 }: {
   gestures: string[];
   tokens: string[];
@@ -45,6 +47,8 @@ export function SignPlayer({
   autoPlay?: boolean;
   /** What the empty state tells the user to do. */
   emptyHint?: string;
+  /** Offered for a misspelt word ("Did you mean …?"): replace `from` with `to` and translate again. */
+  onFixWord?: (from: string, to: string) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -101,6 +105,14 @@ export function SignPlayer({
     () => Array.from(new Set(segments.flatMap((s) => (s.kind === 'spelled' ? [s.word] : [])))),
     [segments]
   );
+  const fixes = useMemo(() => {
+    if (!onFixWord) return [];
+    const online = typeof navigator !== 'undefined' && navigator.onLine && !isNativeApk();
+    return spelledWords.flatMap((w) => {
+      const to = suggestWord(w, sourceText, online);
+      return to ? [{ from: w, to }] : [];
+    });
+  }, [onFixWord, spelledWords, sourceText]);
   const onlineSigns = useMemo(
     () => Array.from(new Set(segments.flatMap((s) => (s.kind === 'sign' && s.online ? [s.label] : [])))),
     [segments]
@@ -182,13 +194,24 @@ export function SignPlayer({
 
       {/* Stage: always 16:9 with object-contain, so hands and face are never cropped. */}
       <div className="relative aspect-video w-full overflow-hidden rounded-[1.5rem] bg-stage shadow-[0_24px_48px_-24px_rgba(10,22,46,0.55)] ring-1 ring-black/5">
-        <SignViewer
-          key={`${index}-${replayNonce}`}
-          url={gestures[index]}
-          onEnded={handleEnded}
-          playing={playing}
-          playbackRate={speed}
-        />
+        {/* The next sign's video waits, loaded and hidden, under the current one, so it can start
+            the moment the current sign ends instead of loading first. */}
+        {[index, index + 1]
+          .filter((i) => i === index || (i < gestures.length && gestures[i].toLowerCase().endsWith('.mp4')))
+          .map((i) => (
+            <div
+              key={`${i}-${replayNonce}`}
+              className={cn('absolute inset-0', i !== index && 'pointer-events-none opacity-0')}
+              aria-hidden={i !== index || undefined}
+            >
+              <SignViewer
+                url={gestures[i]}
+                onEnded={i === index ? handleEnded : undefined}
+                playing={i === index && playing}
+                playbackRate={speed}
+              />
+            </div>
+          ))}
       </div>
 
       {/* Current sign */}
@@ -317,6 +340,22 @@ export function SignPlayer({
             <Notice icon={<Type size={16} strokeWidth={1.75} />}>
               No sign for {quoteList(spelledWords)}, so {spelledWords.length === 1 ? 'it is' : 'they are'} spelled
               out letter by letter.
+              {fixes.map((f) => (
+                <span key={f.from} className="mt-1.5 flex flex-wrap items-center gap-x-2">
+                  Did you mean
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic('tap');
+                      onFixWord?.(f.from, f.to);
+                    }}
+                    className="inline-flex min-h-[36px] items-center rounded-full bg-accent/10 px-3 font-semibold text-accent hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {f.to}
+                  </button>
+                  {spelledWords.length > 1 && <span className="text-label-tertiary">for “{f.from}”</span>}
+                </span>
+              ))}
             </Notice>
           )}
           {unsignable.length > 0 && (

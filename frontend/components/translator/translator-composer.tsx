@@ -15,6 +15,7 @@ import { fade } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 import { IS_APP_BUILD } from '../../lib/app-build';
 import { useOnBackground } from '../../lib/native';
+import { wakeSpeechServer } from '../../lib/api';
 
 type Mode = 'text' | 'voice';
 
@@ -58,6 +59,7 @@ export function TranslatorComposer({
         onChange={(m) => {
           haptic('select');
           setMode(m);
+          if (m === 'voice') wakeSpeechServer();
         }}
       />
 
@@ -307,9 +309,16 @@ function PrivacyLine({
     );
   }
   return (
-    <Notice icon={icon(Cloud)}>
-      Your recording is sent to the SignAction server to be transcribed. If the server can’t be reached, it’s
-      transcribed on this device.
+    <Notice
+      icon={icon(Cloud)}
+      action={
+        <Link href="/offline-setup" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-accent">
+          Use on device
+        </Link>
+      }
+    >
+      Your recording is sent to the SignAction server to be transcribed. Set up this browser once and it’s
+      transcribed here instead, which is faster.
     </Notice>
   );
 }

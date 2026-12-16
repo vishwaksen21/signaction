@@ -9,7 +9,7 @@ import { SegmentedControl } from '../../components/ui/segmented-control';
 import { Notice } from '../../components/ui/notice';
 import { MicButton } from '../../components/ui/mic-button';
 import { MicErrorNotice } from '../../components/ui/mic-error-notice';
-import { translateSpeechOnce } from '../../lib/api';
+import { translateSpeechOnce, wakeSpeechServer } from '../../lib/api';
 import { convertToWav16kHz } from '../../lib/audio-wav';
 import {
   isOfflineSTTReady,
@@ -49,6 +49,9 @@ export default function RealtimePage() {
     .filter(Boolean)
     .join(' ')
     .trim();
+
+  // Live is about speaking: wake the speech server now, so it's ready for the first words.
+  useEffect(() => wakeSpeechServer(), []);
 
   // Check if offline model is ready on mount, defaulting to offline if native or offline
   useEffect(() => {
