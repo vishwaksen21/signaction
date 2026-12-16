@@ -9,6 +9,7 @@ import { Notice } from '../ui/notice';
 import { buildSegments, findUnsignableWords, formatToken, type SignSegment } from '../../lib/sign-sequence';
 import { normalizeCasualEnglish } from '../../lib/casual-english';
 import { haptic } from '../../lib/haptics';
+import { isNativeApk } from '../../lib/platform';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 
@@ -62,6 +63,18 @@ export function SignPlayer({
     setPlaying(autoPlay && gestures.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new translation restarts playback
   }, [gesturesKey, gestures.length]);
+
+  // Load the sentence's other sign videos while the first one plays, so the next sign starts
+  // without a pause. The app has them on the phone already.
+  useEffect(() => {
+    if (isNativeApk()) return;
+    const controller = new AbortController();
+    for (const url of Array.from(new Set(gestures.slice(1))).filter((u) => u.startsWith('/assets/'))) {
+      fetch(url, { signal: controller.signal }).catch(() => {});
+    }
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gesturesKey stands for gestures
+  }, [gesturesKey]);
 
   const handleEnded = useCallback(() => {
     setIndex((prev) => {

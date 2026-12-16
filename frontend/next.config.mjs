@@ -22,6 +22,12 @@ const nextConfig = {
     async headers() {
       return [
         {
+          // Sign videos rarely change: let browsers and the CDN keep them for a day instead of
+          // asking the server again before every sign.
+          source: '/assets/:path*',
+          headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+        },
+        {
           source: '/sw.js',
           headers: [
             { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },

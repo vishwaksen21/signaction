@@ -38,7 +38,7 @@ export function TranslatorComposer({
   onSubmitText: (value?: string) => void;
   onSubmitAudio: (file: File) => void;
   loading: boolean;
-  /** Input is processed on this device rather than sent to the server. */
+  /** Speech is transcribed on this device rather than sent to the server (text always is). */
   onDevice: boolean;
   offline: boolean;
   voiceReadyOffline: boolean;
@@ -298,7 +298,7 @@ function PrivacyLine({
       </Notice>
     );
   }
-  if (onDevice) {
+  if (onDevice || mode === 'text') {
     return (
       <Notice icon={icon(Smartphone)}>
         {mode === 'text' ? 'Text is translated' : 'Your recording is transcribed'} on this device. Nothing is sent
@@ -308,9 +308,8 @@ function PrivacyLine({
   }
   return (
     <Notice icon={icon(Cloud)}>
-      {mode === 'text'
-        ? 'Your text is sent to the SignAction server to be translated.'
-        : 'Your recording is sent to the SignAction server to be transcribed. If the server can’t be reached, it’s transcribed on this device.'}
+      Your recording is sent to the SignAction server to be transcribed. If the server can’t be reached, it’s
+      transcribed on this device.
     </Notice>
   );
 }
