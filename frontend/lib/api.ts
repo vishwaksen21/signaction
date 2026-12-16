@@ -7,6 +7,8 @@ export type TranslateResponse = {
   transcript?: string;
 };
 
+import { isNativeApk } from './platform';
+
 const ENV_API_BASE = process.env.NEXT_PUBLIC_API_URL?.trim() || '';
 
 function isNativeApp(): boolean {
@@ -34,9 +36,9 @@ function getApiBase(): string {
 }
 
 /**
- * True when translateText / translateSpeechOnce will run on this device rather than
- * sending text or audio to the server. Mirrors their first check; used only to tell
- * the user where their input goes.
+ * True when translateSpeechOnce will run on this device rather than sending audio to the
+ * server (text is always translated on the device). Used only to tell the user where their
+ * input goes.
  */
 export function translatesOnDevice(): boolean {
   return (isNativeApp() && !getApiBase()) || (typeof navigator !== 'undefined' && !navigator.onLine);
@@ -93,37 +95,12 @@ export async function apiHealth(): Promise<{ status: string; mode?: string; mess
 }
 
 export async function translateText(req: TranslateTextRequest): Promise<TranslateResponse> {
-  // When running in the native offline-first Android APK without a configured remote API,
-  // or when the browser reports offline, translate directly on-device with zero network delay.
-  if ((isNativeApp() && !getApiBase()) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-    const { translateTextOffline } = await import('./offline-translate');
-    const offlineRes = translateTextOffline(req.text, { allowOnlineFallback: false });
-    return {
-      tokens: offlineRes.tokens,
-      gestures: offlineRes.gestures,
-      gloss: offlineRes.gloss,
-    };
-  }
-
-  try {
-    const { normalizeCasualEnglish } = await import('./casual-english');
-    const data = await http<TranslateResponse>('/translate-text', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // The server gets the same plain-English reading of slang as the on-device translator.
-      body: JSON.stringify({ ...req, text: normalizeCasualEnglish(req.text).text }),
-    });
-    return { ...data, gestures: (data.gestures || []).map(resolveApiUrl) };
-  } catch {
-    // Offline fallback: use robust client-side offline translation with local fingerspelling
-    const { translateTextOffline } = await import('./offline-translate');
-    const offlineRes = translateTextOffline(req.text, { allowOnlineFallback: false });
-    return {
-      tokens: offlineRes.tokens,
-      gestures: offlineRes.gestures,
-      gloss: offlineRes.gloss,
-    };
-  }
+  // Text is translated on this device everywhere: it is instant and needs no server. Online on the
+  // website, a word without a recorded sign can still play an online sign video.
+  const { translateTextOffline } = await import('./offline-translate');
+  const online = typeof navigator !== 'undefined' && navigator.onLine;
+  const res = translateTextOffline(req.text, { allowOnlineFallback: online && !isNativeApk() });
+  return { tokens: res.tokens, gestures: res.gestures, gloss: res.gloss };
 }
 
 export async function translateSpeechOnce(file: File): Promise<TranslateResponse> {
