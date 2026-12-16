@@ -5,6 +5,7 @@ import { motion, MotionConfig } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
 import { TranslatorComposer } from '../../components/translator/translator-composer';
 import { SignPlayer } from '../../components/translator/sign-player';
+import { PhraseTools } from '../../components/translator/phrase-tools';
 import { Notice } from '../../components/ui/notice';
 import { useTranslateText, useTranslateSpeech } from '../../hooks/use-translate';
 import { translateTextOffline, isOfflineSTTReady } from '../../lib/offline-translate';
@@ -139,7 +140,7 @@ export default function TranslatorPage() {
     <MotionConfig reducedMotion="user">
       <PageFrame title="Translate" subtitle="English to Indian Sign Language">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
-            <div className={`min-w-0 lg:sticky lg:self-start ${IS_APP_BUILD ? 'lg:top-16' : 'lg:top-28'}`}>
+            <div className={`flex min-w-0 flex-col gap-4 lg:sticky lg:self-start ${IS_APP_BUILD ? 'lg:top-16' : 'lg:top-28'}`}>
               <TranslatorComposer
                 text={text}
                 onTextChange={handleTextChange}
@@ -149,6 +150,12 @@ export default function TranslatorPage() {
                 onDevice={onDevice}
                 offline={isOfflineNetwork}
                 voiceReadyOffline={speechReadyOffline}
+              />
+              <PhraseTools
+                onPick={(phrase) => {
+                  setText(phrase);
+                  handleSubmitText(phrase);
+                }}
               />
             </div>
 
