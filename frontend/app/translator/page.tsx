@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Star } from 'lucide-react';
 import { TranslatorComposer } from '../../components/translator/translator-composer';
 import { SignPlayer } from '../../components/translator/sign-player';
 import { PhraseTools } from '../../components/translator/phrase-tools';
@@ -14,6 +14,8 @@ import { isNativeApk } from '../../lib/platform';
 import { fade } from '../../lib/motion';
 import { PageFrame } from '../../components/page-frame';
 import { IS_APP_BUILD } from '../../lib/app-build';
+import { useSavedSentences } from '../../lib/saved-sentences';
+import { haptic } from '../../lib/haptics';
 
 type Saved = { text: string; sourceText: string; heard: string; tokens: string[]; gestures: string[] };
 // The last sentence and its signs, kept while the app is open so switching tabs doesn't lose them.
@@ -33,6 +35,7 @@ export default function TranslatorPage() {
 
   const translateText = useTranslateText();
   const translateSpeech = useTranslateSpeech();
+  const { addRecent, isSaved, toggleSaved } = useSavedSentences();
 
   // On phones the signs sit below the input: bring them into view once a translation starts.
   const revealResults = useCallback(() => {
@@ -51,6 +54,7 @@ export default function TranslatorPage() {
       setOfflineResult(null);
       setRestored(null);
       setSubmittedText(trimmed);
+      addRecent(trimmed);
       translateText.mutate(
         { text: trimmed },
         {
@@ -62,6 +66,7 @@ export default function TranslatorPage() {
         }
       );
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- addRecent only writes to storage
     [translateSpeech, translateText]
   );
 
@@ -133,6 +138,12 @@ export default function TranslatorPage() {
   useEffect(() => {
     saved = { text, sourceText, heard: transcript, tokens: displayTokens, gestures: displayGestures };
   });
+  // What was heard counts as a recent sentence too.
+  const heardNow = translateSpeech.data?.transcript?.trim();
+  useEffect(() => {
+    if (heardNow) addRecent(heardNow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- addRecent only writes to storage
+  }, [heardNow]);
   const hasResult = Boolean(active || offlineResult);
   const emptyResult = hasResult && !isLoading && displayGestures.length === 0;
 
@@ -192,6 +203,24 @@ export default function TranslatorPage() {
                   </p>
                 </div>
               ) : (
+                <>
+                {sourceText && displayGestures.length > 0 && !isLoading && (
+                  <div className="-mb-1 flex items-center justify-between gap-3">
+                    <p className="min-w-0 truncate text-subhead text-label-secondary">“{sourceText}”</p>
+                    <button
+                      type="button"
+                      aria-pressed={isSaved(sourceText)}
+                      onClick={() => {
+                        haptic('select');
+                        toggleSaved(sourceText);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-subhead font-semibold transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isSaved(sourceText) ? 'text-accent' : 'text-label-secondary'}`}
+                    >
+                      <Star size={18} strokeWidth={2} fill={isSaved(sourceText) ? 'currentColor' : 'none'} aria-hidden="true" />
+                      {isSaved(sourceText) ? 'Saved' : 'Save'}
+                    </button>
+                  </div>
+                )}
                 <SignPlayer
                   gestures={displayGestures}
                   tokens={displayTokens}
@@ -200,6 +229,7 @@ export default function TranslatorPage() {
                   loading={isLoading}
                   autoPlay={!showRestored}
                 />
+                </>
               )}
             </section>
           </div>

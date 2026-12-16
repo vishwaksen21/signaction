@@ -348,6 +348,8 @@ export function normalizeCasualEnglish(
     if (matched) {
       const last = words[i + matched - 1];
       const from = text.slice(word.start, last.end);
+      // Don't sign a meaning twice: "wassup, how r u" already reads as "hello how are you".
+      if (target && changes.some((c) => ` ${c.to} `.includes(` ${target} `))) target = '';
       changes.push({ from, to: target });
       out += text.slice(cursor, word.start) + target;
       cursor = last.end;

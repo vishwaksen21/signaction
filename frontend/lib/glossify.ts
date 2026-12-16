@@ -4,7 +4,15 @@
  * Pure regex/heuristics, no external NLP dependencies.
  */
 
-import { KNOWN_SIGN_TOKENS } from './asset-resolver';
+import { KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
+
+// Nouns that end in -ing: not a verb form, so "building" doesn't become BUILD.
+const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'pudding', 'something', 'anything', 'everything', 'nothing', 'morning', 'evening', 'spring', 'string', 'king', 'ring', 'thing']);
+
+/** A recorded sign, or an online one, exists for this word. */
+function hasSign(word: string): boolean {
+  return KNOWN_SIGN_TOKENS.has(word.toUpperCase()) || Boolean(getYoutubeVideoUrl(word));
+}
 
 export interface GlossResult {
   originalText: string;
@@ -249,9 +257,13 @@ function simpleLemma(word: string): string {
     return irregulars[lower];
   }
 
-  // Progressive/continuous forms — keep as-is (mapped via lexicon aliases)
+  // Progressive forms: use the base word only when it has a sign ("playing" → play,
+  // "swimming" → swim, "making" → make). Otherwise keep the word: "morning", "thing", "king".
   if (lower.endsWith('ing') && lower.length > 4) {
-    return lower;
+    const stem = lower.slice(0, -3);
+    if (hasSign(lower) || stem.length < 3 || ING_NOUNS.has(lower)) return lower;
+    const bases = [stem, `${stem}e`, ...(/(.)\1$/.test(stem) ? [stem.slice(0, -1)] : [])];
+    return bases.find(hasSign) ?? lower;
   }
 
   // Past tense: -ed
