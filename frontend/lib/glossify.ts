@@ -4,7 +4,7 @@
  * Pure regex/heuristics, no external NLP dependencies.
  */
 
-import { KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
+import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
 
 // Nouns that end in -ing: not a verb form, so "building" doesn't become BUILD.
 const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'pudding', 'something', 'anything', 'everything', 'nothing', 'morning', 'evening', 'spring', 'string', 'king', 'ring', 'thing']);
@@ -12,6 +12,12 @@ const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'puddin
 /** A recorded sign, or an online one, exists for this word. */
 function hasSign(word: string): boolean {
   return KNOWN_SIGN_TOKENS.has(word.toUpperCase()) || Boolean(getYoutubeVideoUrl(word));
+}
+
+/** The word has a sign itself, or through an alias ("looked" → LOOK → SEE). */
+function canSign(word: string): boolean {
+  const alias = COMMON_ALIASES[word.toUpperCase()];
+  return hasSign(word) || (alias !== undefined && hasSign(alias));
 }
 
 export interface GlossResult {
@@ -411,6 +417,10 @@ export function glossify(
     // would otherwise trim it to something with no sign ("alway", "let", "thi").
     if (lemmatize && !KNOWN_SIGN_TOKENS.has(lower.replace(/'/g, '').toUpperCase())) {
       out = simpleLemma(lower);
+      // Shorten a word only when the short form has a sign. Otherwise keep it as typed, so
+      // "summer" or "tennis" can still play its own sign, or at least is spelled correctly
+      // (not S-U-M or T-E-N-N-I).
+      if (out !== lower && !canSign(out)) out = lower;
     } else {
       out = lower;
     }
