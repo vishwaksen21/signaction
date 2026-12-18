@@ -6,10 +6,12 @@ import { AlertCircle, Star } from 'lucide-react';
 import { TranslatorComposer } from '../../components/translator/translator-composer';
 import { SignPlayer } from '../../components/translator/sign-player';
 import { PhraseTools } from '../../components/translator/phrase-tools';
+import { ShareButton } from '../../components/translator/share-button';
 import { Notice } from '../../components/ui/notice';
 import { useTranslateText, useTranslateSpeech } from '../../hooks/use-translate';
 import { translateTextOffline, isOfflineSTTReady } from '../../lib/offline-translate';
 import { translatesOnDevice } from '../../lib/api';
+import { isModelCached } from '../../lib/model-cache';
 import { isNativeApk } from '../../lib/platform';
 import { fade } from '../../lib/motion';
 import { PageFrame } from '../../components/page-frame';
@@ -75,6 +77,8 @@ export default function TranslatorPage() {
     const syncNetwork = () => {
       setIsOfflineNetwork(!navigator.onLine);
       setOnDevice(translatesOnDevice());
+      // Speech is also transcribed here once this browser has the speech model.
+      isModelCached().then((cached) => cached && setOnDevice(true)).catch(() => {});
     };
     syncNetwork();
     window.addEventListener('online', syncNetwork);
@@ -207,6 +211,8 @@ export default function TranslatorPage() {
                 {sourceText && displayGestures.length > 0 && !isLoading && (
                   <div className="-mb-1 flex items-center justify-between gap-3">
                     <p className="min-w-0 truncate text-subhead text-label-secondary">“{sourceText}”</p>
+                    <div className="flex shrink-0 items-center">
+                    <ShareButton text={sourceText} />
                     <button
                       type="button"
                       aria-pressed={isSaved(sourceText)}
@@ -219,6 +225,7 @@ export default function TranslatorPage() {
                       <Star size={18} strokeWidth={2} fill={isSaved(sourceText) ? 'currentColor' : 'none'} aria-hidden="true" />
                       {isSaved(sourceText) ? 'Saved' : 'Save'}
                     </button>
+                    </div>
                   </div>
                 )}
                 <SignPlayer
@@ -228,6 +235,12 @@ export default function TranslatorPage() {
                   heard={transcript || undefined}
                   loading={isLoading}
                   autoPlay={!showRestored}
+                  onFixWord={(from, to) => {
+                    const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const fixed = sourceText.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), to);
+                    setText(fixed);
+                    handleSubmitText(fixed);
+                  }}
                 />
                 </>
               )}

@@ -103,10 +103,25 @@ export async function translateText(req: TranslateTextRequest): Promise<Translat
   return { tokens: res.tokens, gestures: res.gestures, gloss: res.gloss };
 }
 
+let lastWake = 0;
+/**
+ * The speech server is on a free plan that sleeps when idle and takes a few seconds to wake.
+ * Called when someone gets ready to speak, so it's awake by the time the recording arrives.
+ */
+export function wakeSpeechServer(): void {
+  if (isNativeApp() || typeof navigator === 'undefined' || !navigator.onLine) return;
+  if (Date.now() - lastWake < 5 * 60_000) return;
+  lastWake = Date.now();
+  fetch('/health', { cache: 'no-store' }).catch(() => {});
+}
+
 export async function translateSpeechOnce(file: File): Promise<TranslateResponse> {
+  // On the device when there's no server to use, or when this browser already has the speech
+  // model (the server runs the same one), which skips the upload and any wait for the server.
   const shouldUseOfflineDirectly =
     (isNativeApp() && !getApiBase()) ||
-    (typeof navigator !== 'undefined' && !navigator.onLine);
+    (typeof navigator !== 'undefined' && !navigator.onLine) ||
+    (await import('./model-cache').then((m) => m.isModelCached()).catch(() => false));
 
   if (!shouldUseOfflineDirectly) {
     try {
