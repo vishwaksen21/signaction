@@ -107,7 +107,7 @@ export function SignPlayer({
   );
   const fixes = useMemo(() => {
     if (!onFixWord) return [];
-    const online = typeof navigator !== 'undefined' && navigator.onLine && !isNativeApk();
+    const online = typeof navigator !== 'undefined' && navigator.onLine;
     return spelledWords.flatMap((w) => {
       const to = suggestWord(w, sourceText, online);
       return to ? [{ from: w, to }] : [];

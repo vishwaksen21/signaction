@@ -239,6 +239,8 @@ export function SignViewer({
       container.appendChild(mountPoint);
 
       player = new (window as any).YT.Player(mountPoint, {
+        // Privacy-enhanced mode, as the privacy page says.
+        host: 'https://www.youtube-nocookie.com',
         videoId: youtubeVideoId,
         playerVars: {
           autoplay: 1,

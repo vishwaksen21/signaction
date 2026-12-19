@@ -56,7 +56,7 @@ flowchart TD
   S1["1 · Casual words to plain English<br/>casual-english.ts"] --> S2["2 · English to sign words (gloss)<br/>glossify.ts"]
   S2 --> S3["3 · Find a video for each word<br/>asset-resolver.ts"]
   S3 -->|first| R["Recorded sign<br/>347 words, works with no internet"]
-  S3 -->|if none, online| O["Online sign video<br/>about 7,340 more words, website only"]
+  S3 -->|if none, online| O["Online sign video<br/>about 7,340 more words, needs internet"]
   S3 -->|if neither| F["Finger-spelling<br/>letter signs A to Z"]
   R --> P["Sign player<br/>plays the videos in order, with the word under each"]
   O --> P
@@ -209,7 +209,7 @@ if (KNOWN_SIGN_TOKENS.has(word)) {
   // 1. A recorded sign inside the app.
   gestures.push(`/assets/signs/${word}.mp4`);
 } else if (online && getYoutubeVideoUrl(word)) {
-  // 2. An online sign video (website only, when online).
+  // 2. An online sign video (only when online).
   gestures.push(getYoutubeVideoUrl(word));
 } else {
   // 3. No sign: spell it, one letter video at a time.
@@ -387,7 +387,7 @@ The Android app is the same website, packed inside an Android shell by **Capacit
 
 - The 347 sign videos and the speech model are packed inside the APK, so nothing needs to download.
 - The app has no server address, so text and voice are both handled on the phone. It works in airplane mode.
-- Online sign videos are not used in the app, so a word is either a recorded sign or finger-spelled. This keeps results the same with or without internet.
+- When the phone is online, the app also plays online sign videos, like the website. In airplane mode a word is either a recorded sign or finger-spelled.
 - It uses phone features: a short vibration on taps (haptics), and the Android back button to close sheets.
 - A bottom tab bar holds Translate, Live, Dictionary and Settings.
 
@@ -412,7 +412,7 @@ SignAction has no accounts, no ads and no tracking, and typed text never leaves 
 | Voice, on the website | Sent to the SignAction server to be turned into text, unless the browser has the speech model saved. | No. The server deletes the recording when the text is ready. |
 | Recent and saved sentences | Stored on the device only (`localStorage`). | Yes, until the user clears it or uninstalls. |
 | Light or dark choice, offline setup | Stored on the device only. | Yes, until cleared. |
-| Online sign videos (website only) | Played from YouTube in its privacy mode (`youtube-nocookie.com`). | YouTube’s own policy applies. |
+| Online sign videos (website and app, when online) | Played from YouTube in its privacy mode (`youtube-nocookie.com`). | YouTube’s own policy applies. |
 | Update check (app) | Downloads a small version file. Nothing about the user is sent. | No |
 
 The microphone is used only while recording, and only after the user allows it. Because no personal data is asked for or collected, the app can be used at any age.
@@ -453,7 +453,7 @@ The biggest limit is the number of recorded signs: 347 words work offline, and m
 
 **Limitations today**
 
-- **Sign count.** Only 347 recorded signs. Online videos add about 7,340 words, but only on the website and only with internet.
+- **Sign count.** Only 347 recorded signs. Online videos add about 7,340 words, but only with internet.
 - **Grammar.** ISL has its own word order and uses facial expression. SignAction follows the English word order and only drops or simplifies words, so the output is closer to “signed English” than to natural ISL.
 - **One way only.** It turns English into signs. It cannot yet read signs from a camera and turn them into text.
 - **English only.** Hindi, Telugu and other Indian languages are not supported yet.
