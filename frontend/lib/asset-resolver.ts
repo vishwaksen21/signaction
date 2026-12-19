@@ -466,6 +466,9 @@ const PHRASE_MAPPINGS: Array<{ parts: string[]; target: string }> = [
   { parts: ['CAN', 'NOT'], target: 'CANNOT' },
 ];
 
+/** Words that are part of a multi-word sign, like MORNING in GOOD MORNING. */
+export const PHRASE_WORDS = new Set(PHRASE_MAPPINGS.flatMap((p) => p.parts));
+
 function applyPhraseMapping(tokens: string[]): string[] {
   if (!tokens.length) return [];
   const out: string[] = [];

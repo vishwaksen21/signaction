@@ -4,7 +4,7 @@
  * Pure regex/heuristics, no external NLP dependencies.
  */
 
-import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
+import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, PHRASE_WORDS, getYoutubeVideoUrl } from './asset-resolver';
 
 // Nouns that end in -ing: not a verb form, so "building" doesn't become BUILD.
 const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'pudding', 'something', 'anything', 'everything', 'nothing', 'morning', 'evening', 'spring', 'string', 'king', 'ring', 'thing']);
@@ -14,10 +14,12 @@ function hasSign(word: string): boolean {
   return KNOWN_SIGN_TOKENS.has(word.toUpperCase()) || Boolean(getYoutubeVideoUrl(word));
 }
 
-/** The word has a sign itself, or through an alias ("looked" → LOOK → SEE). */
+/** The word has a sign itself, through an alias ("looked" → LOOK → SEE), or as part of a
+ *  multi-word sign ("mornings" → MORNING, for GOOD MORNING). */
 function canSign(word: string): boolean {
-  const alias = COMMON_ALIASES[word.toUpperCase()];
-  return hasSign(word) || (alias !== undefined && hasSign(alias));
+  const upper = word.toUpperCase();
+  const alias = COMMON_ALIASES[upper];
+  return hasSign(word) || (alias !== undefined && hasSign(alias)) || PHRASE_WORDS.has(upper);
 }
 
 export interface GlossResult {
