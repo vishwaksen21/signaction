@@ -7,8 +7,6 @@ export type TranslateResponse = {
   transcript?: string;
 };
 
-import { isNativeApk } from './platform';
-
 const ENV_API_BASE = process.env.NEXT_PUBLIC_API_URL?.trim() || '';
 
 function isNativeApp(): boolean {
@@ -95,11 +93,11 @@ export async function apiHealth(): Promise<{ status: string; mode?: string; mess
 }
 
 export async function translateText(req: TranslateTextRequest): Promise<TranslateResponse> {
-  // Text is translated on this device everywhere: it is instant and needs no server. Online on the
-  // website, a word without a recorded sign can still play an online sign video.
+  // Text is translated on this device everywhere: it is instant and needs no server. When online, a
+  // word without a recorded sign can still play an online sign video.
   const { translateTextOffline } = await import('./offline-translate');
   const online = typeof navigator !== 'undefined' && navigator.onLine;
-  const res = translateTextOffline(req.text, { allowOnlineFallback: online && !isNativeApk() });
+  const res = translateTextOffline(req.text, { allowOnlineFallback: online });
   return { tokens: res.tokens, gestures: res.gestures, gloss: res.gloss };
 }
 
@@ -150,7 +148,9 @@ export async function translateSpeechOnce(file: File): Promise<TranslateResponse
       throw new Error('No speech detected. Please speak clearly near the microphone and try again.');
     }
     const { translateTextOffline } = await import('./offline-translate');
-    const offlineRes = translateTextOffline(transcript, { allowOnlineFallback: false });
+    const offlineRes = translateTextOffline(transcript, {
+      allowOnlineFallback: typeof navigator !== 'undefined' && navigator.onLine,
+    });
     return {
       transcript,
       tokens: offlineRes.tokens,

@@ -44,10 +44,10 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'Online sign videos',
     body: (
       <p>
-        On the website, when you’re online, a word without a recorded sign may play a sign video from YouTube, in its
-        privacy-enhanced mode (youtube-nocookie.com). YouTube then receives a normal request from your browser, which
-        includes your IP address, and Google’s privacy policy applies to it. The Android app doesn’t use these
-        videos.
+        When you’re online, on the website or in the Android app, a word without a recorded sign may play a sign
+        video from YouTube, in its privacy-enhanced mode (youtube-nocookie.com). YouTube then receives a normal request
+        from your browser or phone, which includes your IP address, and Google’s privacy policy applies to it. Without
+        internet, only the recorded signs are used.
       </p>
     ),
   },

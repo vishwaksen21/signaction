@@ -4,7 +4,6 @@
  */
 
 import YOUTUBE_DICT from './youtube-dictionary.json';
-import { isNativeApk } from './platform';
 
 const ASSETS_BASE = '/assets/signs';
 
@@ -514,7 +513,7 @@ export function resolveTokensWithFingerspelling(
 ): { tokens: string[]; gestures: string[] } {
   const canUseOnlineFallback =
     options.allowOnlineFallback ??
-    (typeof navigator !== 'undefined' ? navigator.onLine && !isNativeApk() : false);
+    (typeof navigator !== 'undefined' ? navigator.onLine : false);
 
   const normalized = tokens
     .map((raw) => raw.toUpperCase().trim().replace(/[^A-Z0-9_']/g, ''))

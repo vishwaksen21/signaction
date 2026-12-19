@@ -14,7 +14,6 @@
  */
 
 import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, getYoutubeVideoUrl } from './asset-resolver';
-import { isNativeApk } from './platform';
 import { findSimilarWord } from './similar-words';
 
 /** Keys: lower case, apostrophes removed, single spaces. Values: plain English ('' drops the word). */
@@ -310,7 +309,7 @@ export function normalizeCasualEnglish(
 ): { text: string; changes: CasualChange[] } {
   const allowOnlineSigns =
     options.allowOnlineSigns ??
-    (typeof navigator !== 'undefined' ? navigator.onLine && !isNativeApk() : false);
+    (typeof navigator !== 'undefined' ? navigator.onLine : false);
   const words = Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu)).map((m) => ({
     raw: m[0],
     start: m.index!,
