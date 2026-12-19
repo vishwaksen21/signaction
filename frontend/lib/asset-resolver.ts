@@ -394,7 +394,7 @@ export const COMMON_ALIASES: Record<string, string> = {
   'WALKING': 'WALK', 'WALKED': 'WALK',
   'LOOK': 'SEE', 'WATCH': 'SEE',
   'CORRECT': 'RIGHT',
-  'KIDS': 'CHILDREN', 'BOY': 'HE', 'GIRL': 'SHE',
+  'KIDS': 'KID', 'BOY': 'HE', 'GIRL': 'SHE',
   'HI': 'HELLO', 'HEY': 'HELLO',
   'MAKING': 'MAKE', 'MADE': 'MAKE', 'MAKES': 'MAKE',
   'GETTING': 'GET', 'GOT': 'GET', 'GETS': 'GET',
@@ -520,9 +520,14 @@ export function resolveTokensWithFingerspelling(
     .filter(Boolean);
 
   const preCollapsed = applyPhraseMapping(normalized);
+  // Use an alias only when it has a sign here. Otherwise the word is spelled as typed, not as
+  // the alias ("birds" is not spelled B-I-R-D).
+  const canPlay = (t: string) =>
+    KNOWN_SIGN_TOKENS.has(t) || PHRASE_WORDS.has(t) || (canUseOnlineFallback && Boolean(getYoutubeVideoUrl(t)));
   const aliasedList = preCollapsed.map((tok) => {
     const clean = tok.replace(/'/g, '');
-    return COMMON_ALIASES[tok] || COMMON_ALIASES[clean] || clean;
+    const alias = COMMON_ALIASES[tok] || COMMON_ALIASES[clean];
+    return alias && canPlay(alias) ? alias : clean;
   });
   const collapsed = applyPhraseMapping(aliasedList);
 

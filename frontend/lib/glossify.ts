@@ -7,19 +7,19 @@
 import { COMMON_ALIASES, KNOWN_SIGN_TOKENS, PHRASE_WORDS, getYoutubeVideoUrl } from './asset-resolver';
 
 // Nouns that end in -ing: not a verb form, so "building" doesn't become BUILD.
-const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'pudding', 'something', 'anything', 'everything', 'nothing', 'morning', 'evening', 'spring', 'string', 'king', 'ring', 'thing']);
+const ING_NOUNS = new Set(['building', 'clothing', 'ceiling', 'wedding', 'pudding', 'boxing', 'something', 'anything', 'everything', 'nothing', 'morning', 'evening', 'spring', 'string', 'king', 'ring', 'thing']);
 
-/** A recorded sign, or an online one, exists for this word. */
-function hasSign(word: string): boolean {
-  return KNOWN_SIGN_TOKENS.has(word.toUpperCase()) || Boolean(getYoutubeVideoUrl(word));
+/** A recorded sign exists for this word, or an online one when online signs can play. */
+function hasSign(word: string, online: boolean): boolean {
+  return KNOWN_SIGN_TOKENS.has(word.toUpperCase()) || (online && Boolean(getYoutubeVideoUrl(word)));
 }
 
 /** The word has a sign itself, through an alias ("looked" → LOOK → SEE), or as part of a
  *  multi-word sign ("mornings" → MORNING, for GOOD MORNING). */
-function canSign(word: string): boolean {
+function canSign(word: string, online: boolean): boolean {
   const upper = word.toUpperCase();
   const alias = COMMON_ALIASES[upper];
-  return hasSign(word) || (alias !== undefined && hasSign(alias)) || PHRASE_WORDS.has(upper);
+  return hasSign(word, online) || (alias !== undefined && hasSign(alias, online)) || PHRASE_WORDS.has(upper);
 }
 
 export interface GlossResult {
@@ -110,11 +110,29 @@ const SILENT_E_PAST = new Set([
   'voted', 'waved', 'wiped',
 ]);
 
+// Words ending in -s that are not plurals, or whose singular means something else.
+const NOT_PLURALS = new Set([
+  'news', 'series', 'species', 'physics', 'politics', 'economics', 'mathematics', 'maths',
+  'always', 'perhaps', 'sometimes', 'clothes', 'glasses', 'goods', 'scissors', 'trousers', 'pants',
+]);
+
+// Words ending in -ly that are not "adjective + ly", or whose short form means something else.
+const NOT_ADVERBS = new Set([
+  'early', 'apply', 'reply', 'supply', 'comply', 'imply', 'multiply', 'italy', 'belly', 'jelly',
+  'bully', 'silly', 'jolly', 'rally', 'curly', 'butterfly', 'assembly', 'lovely', 'friendly',
+  'likely', 'lonely', 'lively', 'elderly', 'costly', 'daily', 'weekly', 'monthly', 'yearly', 'hourly',
+]);
+
+// Short adjectives whose comparative doubles the last letter: big → bigger, biggest.
+const DOUBLED_ADJECTIVES = new Set([
+  'big', 'hot', 'thin', 'fat', 'wet', 'sad', 'mad', 'red', 'flat', 'slim', 'dim', 'fit', 'glad',
+]);
+
 /**
- * Simple lemmatizer using common English rules.
- * Not as accurate as spaCy but sufficient for sign glossing.
+ * Possible base forms of a word using common English rules, most likely first. Empty when the
+ * word looks like a base form already. Not as accurate as spaCy but sufficient for sign glossing.
  */
-function simpleLemma(word: string): string {
+function lemmaCandidates(word: string): string[] {
   const lower = word.toLowerCase();
 
   // Irregular plurals / past tense
@@ -262,77 +280,76 @@ function simpleLemma(word: string): string {
   };
 
   if (irregulars[lower]) {
-    return irregulars[lower];
+    return [irregulars[lower]];
   }
 
-  // Progressive forms: use the base word only when it has a sign ("playing" → play,
-  // "swimming" → swim, "making" → make). Otherwise keep the word: "morning", "thing", "king".
+  // Progressive forms: "playing" → play, "swimming" → swim, "making" → make. Nouns like
+  // "morning" or "thing" are kept.
   if (lower.endsWith('ing') && lower.length > 4) {
     const stem = lower.slice(0, -3);
-    if (hasSign(lower) || stem.length < 3 || ING_NOUNS.has(lower)) return lower;
-    const bases = [stem, `${stem}e`, ...(/(.)\1$/.test(stem) ? [stem.slice(0, -1)] : [])];
-    return bases.find(hasSign) ?? lower;
+    if (stem.length < 3 || ING_NOUNS.has(lower)) return [];
+    return stemBases(stem);
   }
 
   // Past tense: -ed
   if (lower.endsWith('ed') && lower.length > 3) {
-    if (SILENT_E_PAST.has(lower)) {
-      return lower.slice(0, -1);
-    }
-    // Handle -ied → -y (e.g., studied → study, cried → cry)
-    if (lower.endsWith('ied') && lower.length > 4) {
-      return lower.slice(0, -3) + 'y';
-    }
-    const base = lower.slice(0, -2);
-    if (base.length >= 3) {
-      // Handle doubled consonant: stopped → stop
-      if (base.length >= 4 && base[base.length - 1] === base[base.length - 2]) {
-        return base.slice(0, -1);
-      }
-      return base;
-    }
-    return base;
+    if (SILENT_E_PAST.has(lower)) return [lower.slice(0, -1)];
+    // studied → study, cried → cry
+    if (lower.endsWith('ied') && lower.length > 4) return [lower.slice(0, -3) + 'y'];
+    const stem = lower.slice(0, -2);
+    return stem.length < 3 ? [] : stemBases(stem);
   }
 
-  // Plural: -es
-  if (lower.endsWith('ies') && lower.length > 4) {
-    return lower.slice(0, -3) + 'y';
+  if (NOT_PLURALS.has(lower)) return [];
+  // studies → study, movies → movie
+  if (lower.endsWith('ies') && lower.length > 4) return [lower.slice(0, -3) + 'y', lower.slice(0, -1)];
+  // watches → watch, classes → class, boxes → box, but headaches → headache
+  if (/(ch|sh|ss|x|z)es$/.test(lower)) return [lower.slice(0, -2), lower.slice(0, -1)];
+  // Plural: -s (not -ss). goes → go, shoes → shoe.
+  if (lower.endsWith('s') && !lower.endsWith('ss') && lower.length > 3) {
+    return lower.endsWith('oes') ? [lower.slice(0, -1), lower.slice(0, -2)] : [lower.slice(0, -1)];
   }
 
-  // Plural: -s (not -ss, -sh, -ch, -x)
-  if (
-    lower.endsWith('s') &&
-    !lower.endsWith('ss') &&
-    !lower.endsWith('sh') &&
-    !lower.endsWith('ch') &&
-    !lower.endsWith('x') &&
-    lower.length > 3
-  ) {
-    return lower.slice(0, -1);
+  // Comparative/superlative with a doubled consonant: bigger → big, thinnest → thin.
+  // Only for these adjectives, so "butter", "summer" or "manner" are not cut.
+  const comparative = lower.match(/^(.+)(.)\2(er|est)$/);
+  if (comparative && DOUBLED_ADJECTIVES.has(comparative[1] + comparative[2])) {
+    return [comparative[1] + comparative[2]];
   }
 
-  // Comparative/superlative: -er, -est with doubled consonant
-  // bigger → big, tallest → tall, thinnest → thin
-  // Does NOT strip: mother, father, teacher, water, butter
-  if (lower.length > 4 && lower.endsWith('er')) {
-    const beforeEr = lower.slice(0, -2);
-    if (beforeEr.length >= 3 && beforeEr[beforeEr.length - 1] === beforeEr[beforeEr.length - 2]) {
-      return beforeEr.slice(0, -1);
-    }
-  }
-  if (lower.length > 5 && lower.endsWith('est')) {
-    const beforeEst = lower.slice(0, -3);
-    if (beforeEst.length >= 3 && beforeEst[beforeEst.length - 1] === beforeEst[beforeEst.length - 2]) {
-      return beforeEst.slice(0, -1);
-    }
+  // Adverbs: quickly → quick, happily → happy. Not "early", "apply" or "lovely".
+  if (lower.endsWith('ly') && lower.length > 4 && !NOT_ADVERBS.has(lower)) {
+    return lower.endsWith('ily') ? [lower.slice(0, -3) + 'y'] : [lower.slice(0, -2)];
   }
 
-  // Adverbs: -ly
-  if (lower.endsWith('ly') && lower.length > 4) {
-    return lower.slice(0, -2);
-  }
+  return [];
+}
 
-  return lower;
+/**
+ * Base forms for what is left after taking -ing or -ed off a word, most likely first.
+ */
+function stemBases(stem: string): string[] {
+  // A one-syllable stem ending in one vowel and one consonant ("hat", "jok", "us") comes from a
+  // word with a silent e: "hated" → hate. Without the e, the consonant would double ("hatted").
+  if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(stem)) return [`${stem}e`];
+  // Doubled consonant: stopped → stop, swimming → swim. But called → call, kissing → kiss, and
+  // travelled → travel.
+  if (stem.length >= 4 && /([^aeiou])\1$/.test(stem)) {
+    if (stem.endsWith('ll')) return [stem, stem.slice(0, -1)];
+    return /(ss|ff|zz)$/.test(stem) ? [stem] : [stem.slice(0, -1)];
+  }
+  return [stem, `${stem}e`];
+}
+
+/**
+ * The form of a word to sign: the word itself if it has a sign ("news", "boxing"), otherwise a
+ * base form with a sign ("books" → book), a recorded one before an online one. With no sign at
+ * all, the word is kept as typed, so it is spelled correctly.
+ */
+function signForm(lower: string, online: boolean): string {
+  if (canSign(lower.replace(/'/g, ''), online)) return lower;
+  const bases = lemmaCandidates(lower);
+  return bases.find((b) => canSign(b, false)) ?? (online ? bases.find((b) => canSign(b, true)) : undefined) ?? lower;
 }
 
 /**
@@ -352,12 +369,15 @@ export function glossify(
     removeStopwords?: boolean;
     lemmatize?: boolean;
     dropFillers?: boolean;
+    /** Online sign videos can play, so words with only an online sign count as signable. */
+    allowOnlineSigns?: boolean;
   } = {}
 ): GlossResult {
   const {
     removeStopwords = false,
     lemmatize = true,
     dropFillers = true,
+    allowOnlineSigns = typeof navigator !== 'undefined' ? navigator.onLine : false,
   } = options;
 
   const originalText = text;
@@ -414,18 +434,10 @@ export function glossify(
     }
 
     // Content words
-    let out: string;
-    // A word that is itself a sign ("always", "letter", "this") keeps its form: the rules below
-    // would otherwise trim it to something with no sign ("alway", "let", "thi").
-    if (lemmatize && !KNOWN_SIGN_TOKENS.has(lower.replace(/'/g, '').toUpperCase())) {
-      out = simpleLemma(lower);
-      // Shorten a word only when the short form has a sign. Otherwise keep it as typed, so
-      // "summer" or "tennis" can still play its own sign, or at least is spelled correctly
-      // (not S-U-M or T-E-N-N-I).
-      if (out !== lower && !canSign(out)) out = lower;
-    } else {
-      out = lower;
-    }
+    // A word is shortened only to a base form that has a sign. A word that is itself a sign
+    // ("always", "letter") keeps its form, and a word with no sign is kept as typed, so it is
+    // spelled correctly (not S-U-M or T-E-N-N-I).
+    let out = lemmatize ? signForm(lower, allowOnlineSigns) : lower;
 
     out = out.replace(/'/g, '').toUpperCase();
 
