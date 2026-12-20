@@ -4,12 +4,19 @@ import json
 import os
 import wave
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from vosk import KaldiRecognizer, Model
 
 from ..audio import ensure_sample_rate, load_audio, write_wav_pcm16
 from ..exceptions import ModelNotConfiguredError, SpeechToTextError
+
+
+@lru_cache(maxsize=2)
+def _load_model(model_path: str) -> Model:
+    # Loading the model is the slow part; do it once per process, not on every request.
+    return Model(model_path)
 
 
 @dataclass
@@ -51,7 +58,7 @@ class VoskBackend:
         write_wav_pcm16(tmp_wav, audio)
 
         try:
-            model = Model(str(self.model_path))
+            model = _load_model(str(self.model_path))
             rec = KaldiRecognizer(model, self.target_sample_rate)
 
             with wave.open(str(tmp_wav), "rb") as wf:
