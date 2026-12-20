@@ -30,7 +30,8 @@ export function AndroidBand() {
             <p className="text-footnote font-bold uppercase tracking-[0.14em] text-[#BFD4FF]">Android app</p>
             <RevealWords
               text={'Take every sign\nwith you.'}
-              className="mt-3 text-[clamp(2.5rem,5vw+1rem,4.5rem)] font-bold [overflow-wrap:anywhere] leading-[0.98] tracking-[-0.04em]"
+              className="mt-3 text-[clamp(3rem,6vw+1rem,5.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[0.95] tracking-[-0.01em]"
+              lastLineClassName="italic text-[#BFD4FF]"
             />
             <Reveal delay={0.15}>
               <p className="mt-5 max-w-lg text-[1.125rem] leading-relaxed text-[#DCE7FF]">

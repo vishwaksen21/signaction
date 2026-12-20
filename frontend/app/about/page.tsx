@@ -92,7 +92,7 @@ export default function AboutPage() {
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <RevealWords
           text="Three ways to use it"
-          className="text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em]"
+          className="text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em]"
         />
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[repeat(3,minmax(0,1fr))]">
           {USES.map((use, i) => (
@@ -121,7 +121,7 @@ export default function AboutPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <RevealWords
             text="From words to signs"
-            className="text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em]"
+            className="text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em]"
           />
           <ol className="relative mt-14 grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-8">
             {/* The line that draws itself between the steps */}
@@ -160,7 +160,7 @@ export default function AboutPage() {
           <div>
             <RevealWords
               text="What it doesn’t do"
-              className="text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em]"
+              className="text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em]"
             />
             <Reveal delay={0.1}>
               <p className="mt-4 max-w-md text-body text-label-secondary">
@@ -191,7 +191,7 @@ export default function AboutPage() {
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <RevealWords
             text="Questions"
-            className="text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em]"
+            className="text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em]"
           />
           <div className="mt-10 divide-y divide-separator/15 border-y border-separator/15">
             {FAQ.map((item, i) => {
@@ -247,7 +247,7 @@ export default function AboutPage() {
           <div className="mx-auto max-w-6xl lg:px-2">
             <RevealWords
               text="Try a sentence."
-              className="text-[clamp(2.5rem,5vw+1rem,4.5rem)] font-bold [overflow-wrap:anywhere] leading-[0.98] tracking-[-0.04em]"
+              className="text-[clamp(3rem,6vw+1rem,5.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[0.95] tracking-[-0.01em]"
             />
             <Reveal delay={0.15}>
               <div className="mt-8 flex flex-wrap gap-3">
