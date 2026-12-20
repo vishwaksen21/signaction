@@ -4,8 +4,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
-import { useTheme } from '@/lib/theme-context';
+import { Menu, X } from 'lucide-react';
+import { BulbToggle } from '@/components/ui/bulb-toggle';
 import { OFFICIAL_APK_DOWNLOAD_URL } from '../lib/platform';
 import { cn } from '../lib/utils';
 
@@ -19,7 +19,6 @@ const links = [
 /** The website's header. On phones the links fold into a menu; the app has its own tab bar. */
 export function Navbar() {
   const pathname = usePathname() ?? '/';
-  const { toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -74,15 +73,7 @@ export function Navbar() {
           >
             Get the Android app
           </a>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-label-secondary transition-colors hover:text-label focus-ring"
-            aria-label="Switch between light and dark"
-          >
-            <Sun size={19} strokeWidth={1.75} className="hidden dark:block" />
-            <Moon size={19} strokeWidth={1.75} className="block dark:hidden" />
-          </button>
+          <BulbToggle />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}

@@ -474,3 +474,10 @@
     touch-action: none;
   }
 }
+
+/* Theme switch: the new theme grows as a circle from the bulb (see components/ui/bulb-toggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
