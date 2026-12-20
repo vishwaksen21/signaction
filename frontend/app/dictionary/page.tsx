@@ -15,6 +15,7 @@ import { Skeleton } from '../../components/ui/skeleton';
 import type { DictionaryItem } from '../../lib/api';
 import { formatToken, isOnlineGesture } from '../../lib/sign-sequence';
 import { haptic } from '../../lib/haptics';
+import { playTick } from '../../lib/sounds';
 import { useBackToClose } from '../../lib/native';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
@@ -67,6 +68,8 @@ export default function DictionaryPage() {
   const [practising, setPractising] = useState(false);
   // A letter or digit pressed on the keyboard, waiting for the filters to clear before it opens.
   const [pendingKey, setPendingKey] = useState<string | null>(null);
+  // The keycap that is down right now, so typing a letter presses its key on screen too.
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
 
   const dictionary = useDictionary();
   const { data } = dictionary;
@@ -172,6 +175,10 @@ export default function DictionaryPage() {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       e.preventDefault();
+      const key = e.key.toUpperCase();
+      setPressedKey(key);
+      window.setTimeout(() => setPressedKey((k) => (k === key ? null : k)), 160);
+      playTick();
       setQuery('');
       setLetter('');
       setCategory('all');
@@ -293,7 +300,11 @@ export default function DictionaryPage() {
               <LetterChip
                 key={l}
                 active={letter === l}
-                onClick={() => setLetter(letter === l ? '' : l)}
+                pressed={pressedKey === l}
+                onClick={() => {
+                  playTick();
+                  setLetter(letter === l ? '' : l);
+                }}
                 ariaLabel={`Signs starting with ${l}`}
               >
                 {l}
@@ -549,13 +560,16 @@ export default function DictionaryPage() {
   );
 }
 
+/** A letter as a keyboard key: it sits up on a little edge and goes down when pressed or chosen. */
 function LetterChip({
   active,
+  pressed,
   onClick,
   ariaLabel,
   children,
 }: {
   active: boolean;
+  pressed?: boolean;
   onClick: () => void;
   ariaLabel?: string;
   children: React.ReactNode;
@@ -567,8 +581,11 @@ function LetterChip({
       aria-pressed={active}
       aria-label={ariaLabel}
       className={cn(
-        'flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full px-3 text-subhead font-medium transition-[color,background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-        active ? 'bg-gradient-to-b from-[#2B74FF] to-[#0757E8] text-white shadow-[0_4px_10px_-3px_rgba(7,87,232,0.6)]' : 'bg-surface text-label shadow-[0_2px_6px_-2px_rgba(10,22,46,0.14)] ring-1 ring-separator/[0.08] active:scale-95'
+        'mb-[3px] flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-[0.7rem] px-3 text-subhead font-semibold transition-[color,background-color,transform,box-shadow] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        active
+          ? 'translate-y-[2px] bg-gradient-to-b from-[#2B74FF] to-[#0757E8] text-white shadow-[0_1px_0_#0441B0,0_4px_8px_-4px_rgba(7,87,232,0.6)]'
+          : 'bg-surface text-label ring-1 ring-separator/[0.12] shadow-[0_3px_0_rgb(var(--c-separator)/0.35),0_4px_8px_-4px_rgba(10,22,46,0.2)] active:translate-y-[2px] active:shadow-[0_1px_0_rgb(var(--c-separator)/0.35)]',
+        pressed && !active && 'translate-y-[2px] shadow-[0_1px_0_rgb(var(--c-separator)/0.35)]'
       )}
     >
       {children}

@@ -2,11 +2,12 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
-import { AlertCircle, Star } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { TranslatorComposer } from '../../components/translator/translator-composer';
 import { SignPlayer } from '../../components/translator/sign-player';
 import { PhraseTools } from '../../components/translator/phrase-tools';
 import { ShareButton } from '../../components/translator/share-button';
+import { InkStar } from '../../components/translator/ink-star';
 import { Notice } from '../../components/ui/notice';
 import { useTranslateText, useTranslateSpeech } from '../../hooks/use-translate';
 import { translateTextOffline, isOfflineSTTReady } from '../../lib/offline-translate';
@@ -159,6 +160,13 @@ export default function TranslatorPage() {
               <TranslatorComposer
                 text={text}
                 onTextChange={handleTextChange}
+                onClear={() => {
+                  // Clearing the sentence clears its signs too, so the stage curtains close.
+                  translateText.reset();
+                  translateSpeech.reset();
+                  setRestored(null);
+                  setSubmittedText('');
+                }}
                 onSubmitText={handleSubmitText}
                 onSubmitAudio={handleTranslateSpeech}
                 loading={isLoading}
@@ -222,7 +230,7 @@ export default function TranslatorPage() {
                       }}
                       className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-subhead font-semibold transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isSaved(sourceText) ? 'text-accent' : 'text-label-secondary'}`}
                     >
-                      <Star size={18} strokeWidth={2} fill={isSaved(sourceText) ? 'currentColor' : 'none'} aria-hidden="true" />
+                      <InkStar filled={isSaved(sourceText)} />
                       {isSaved(sourceText) ? 'Saved' : 'Save'}
                     </button>
                     </div>

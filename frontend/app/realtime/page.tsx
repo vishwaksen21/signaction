@@ -8,6 +8,7 @@ import { SignPlayer } from '../../components/translator/sign-player';
 import { SegmentedControl } from '../../components/ui/segmented-control';
 import { Notice } from '../../components/ui/notice';
 import { MicButton } from '../../components/ui/mic-button';
+import { LiveCaptions } from '../../components/ui/live-captions';
 import { MicErrorNotice } from '../../components/ui/mic-error-notice';
 import { translateSpeechOnce, wakeSpeechServer } from '../../lib/api';
 import { convertToWav16kHz } from '../../lib/audio-wav';
@@ -47,11 +48,6 @@ export default function RealtimePage() {
   const inFlightRef = useRef(false);
   // Words recognised but not yet ended by a pause. Kept so stopping doesn't throw them away.
   const pendingRef = useRef('');
-
-  const transcript = [committedTranscript, partialTranscript]
-    .filter(Boolean)
-    .join(' ')
-    .trim();
 
   useEffect(() => setBrowserSpeech(browserSpeechAvailable()), []);
 
@@ -385,21 +381,7 @@ export default function RealtimePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-separator/[0.08]">
-              <p className="text-footnote font-medium text-label-secondary">Heard</p>
-              <p className="mt-1 min-h-[3rem] text-body [overflow-wrap:anywhere]" aria-live="polite">
-                {transcript ? (
-                  <>
-                    <span className="text-label">{committedTranscript}</span>
-                    {partialTranscript && (
-                      <span className="text-label-tertiary">{committedTranscript ? ' ' : ''}{partialTranscript}</span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-label-tertiary">{running ? 'Waiting for speech…' : 'Nothing yet'}</span>
-                )}
-              </p>
-            </div>
+            <LiveCaptions committed={committedTranscript} partial={partialTranscript} running={running} />
 
             {error && (
               <MicErrorNotice message={error} />

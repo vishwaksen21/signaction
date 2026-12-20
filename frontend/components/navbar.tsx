@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { BulbToggle } from '@/components/ui/bulb-toggle';
+import { NetStatus } from '@/components/ui/net-status';
 import { OFFICIAL_APK_DOWNLOAD_URL } from '../lib/platform';
 import { cn } from '../lib/utils';
 
@@ -94,6 +95,7 @@ export function Navbar() {
             </nav>
 
             <div className="ml-auto flex items-center gap-1">
+              <NetStatus />
               <a
                 href={OFFICIAL_APK_DOWNLOAD_URL}
                 download="signaction.apk"
