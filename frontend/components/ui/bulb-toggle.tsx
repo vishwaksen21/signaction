@@ -5,11 +5,13 @@ import { flushSync } from 'react-dom';
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { useTheme } from '@/lib/theme-context';
 import { cn } from '@/lib/utils';
+import { soundsOn } from '@/lib/sounds';
 
 let audio: AudioContext | null = null;
 
 /** A short pull-chain click, made in the browser (no sound file): two ticks and a small thump. */
 function playClick() {
+  if (!soundsOn()) return;
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;

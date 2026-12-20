@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { ArrowUp, ArrowUpRight, Download } from 'lucide-react';
 import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL } from '../lib/platform';
 import { RiseIn } from './site/motion';
+import { SoundToggle } from './ui/sound-toggle';
 
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
@@ -100,13 +101,16 @@ export function Footer() {
 
           <div className="mt-14 flex flex-col-reverse items-start gap-4 border-t border-white/10 py-6 text-footnote text-white/50 sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} SignAction · Indian Sign Language, one sign at a time.</p>
-            <a
-              href="#"
-              className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-white/70 ring-1 ring-white/15 transition-colors hover:bg-white/10 hover:text-white focus-ring"
-            >
-              Back to top
-              <ArrowUp size={14} strokeWidth={2} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <SoundToggle className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-white/70 ring-1 ring-white/15 transition-colors hover:bg-white/10 hover:text-white focus-ring" />
+              <a
+                href="#"
+                className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-white/70 ring-1 ring-white/15 transition-colors hover:bg-white/10 hover:text-white focus-ring"
+              >
+                Back to top
+                <ArrowUp size={14} strokeWidth={2} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5" />
+              </a>
+            </div>
           </div>
         </div>
 
