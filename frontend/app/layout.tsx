@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Instrument_Serif } from 'next/font/google';
+import { Inter, Fraunces } from 'next/font/google';
 import './globals.css';
 import { Providers } from '../components/providers';
 import { Navbar } from '../components/navbar';
@@ -13,11 +13,11 @@ import { IS_APP_BUILD } from '../lib/app-build';
 
 // Self-hosted at build time, so it also works offline inside the Android app.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-// Tall, narrow serif for the website's big headings.
-const display = Instrument_Serif({
+// Warm, soft serif for the website's big headings (variable: any weight, plus the SOFT axis).
+const display = Fraunces({
   subsets: ['latin'],
-  weight: '400',
   style: ['normal', 'italic'],
+  axes: ['SOFT', 'opsz'],
   display: 'swap',
   variable: '--font-display',
 });

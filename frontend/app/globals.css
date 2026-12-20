@@ -481,3 +481,8 @@
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* Fraunces at its softest: rounded, friendlier letter shapes for the big headings. */
+.font-display {
+  font-variation-settings: 'SOFT' 100;
+}

@@ -41,8 +41,8 @@ export function HowItWorks() {
       <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-6 lg:px-8 lg:pt-28">
         <RevealWords
           text={'How a sentence\nbecomes signs'}
-          lastLineClassName="italic text-accent"
-          className="max-w-3xl text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em] text-label"
+          lastLineClassName="italic font-medium text-accent"
+          className="max-w-3xl text-[clamp(2.25rem,3.5vw+1.25rem,3.75rem)] font-display font-semibold [overflow-wrap:anywhere] leading-[1] tracking-[-0.02em] text-label"
         />
       </div>
 

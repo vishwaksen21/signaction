@@ -55,10 +55,10 @@ export function PageHero({
             delay={0.05}
             text={title}
             className={cn(
-              'max-w-4xl font-display font-normal [overflow-wrap:anywhere]',
+              'max-w-4xl font-display font-semibold [overflow-wrap:anywhere]',
               large
-                ? 'text-[clamp(3rem,6vw+1rem,6rem)] leading-[0.95] tracking-[-0.01em]'
-                : 'text-[clamp(2.5rem,3.5vw+1.25rem,3.75rem)] leading-[1] tracking-[-0.01em]'
+                ? 'text-[clamp(2.5rem,4.5vw+1rem,4.75rem)] leading-[1] tracking-[-0.02em]'
+                : 'text-[clamp(2.125rem,2.75vw+1.25rem,3.25rem)] leading-[1.05] tracking-[-0.02em]'
             )}
           />
           {children && (
