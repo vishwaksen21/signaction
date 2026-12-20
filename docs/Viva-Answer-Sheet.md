@@ -1,7 +1,9 @@
 # SignAction: Viva Answer Sheet
 
-Content for the written answer sheet. It matches the project report and the viva slides.
-Sections: Title, Abstract, Objectives, Methodology, Results, Conclusion.
+Short, simple and easy to remember. Matches the project report and the slides.
+
+> **The whole project in one line:**
+> **English in → ISL signs out. Offline. No training. No GPU.**
 
 ---
 
@@ -13,22 +15,27 @@ Sections: Title, Abstract, Objectives, Methodology, Results, Conclusion.
 
 ## 2. Abstract
 
-SignAction turns typed or spoken English into Indian Sign Language (ISL) sign videos.
-Speech is first turned into text with Vosk, which works offline. The text is then turned
-into ISL gloss words by spaCy and simple rules. Each word is matched to a recorded sign
-video. If there is no video, the word is spelled letter by letter (fingerspelling).
-No training data and no GPU are needed. The system has a FastAPI backend, a Next.js web app,
-and an Android app that works fully offline. It uses 347 sign videos, and all 22 tests pass.
+SignAction changes English into Indian Sign Language (ISL).
+The user can **type** or **speak**.
+Speech is changed into text by **Vosk**.
+Text is changed into **sign words (gloss)** by **spaCy** and simple rules.
+Each sign word plays a **sign video**.
+If there is no video, the word is **spelled letter by letter**.
+It needs **no training data** and **no GPU**.
+It runs as a **website** and an **Android app** that works **without internet**.
+It has **347 sign videos**, and **all 22 tests pass**.
 
 ---
 
 ## 3. Objectives
 
-1. Turn English text into ISL gloss words using spaCy and rules.
-2. Find a recorded sign video for each word, or fingerspell it.
-3. Turn speech into text offline using Vosk.
-4. Provide a REST API (FastAPI) that any app can use.
-5. Build a web app and an Android app that work offline on a normal phone.
+**Remember: Text → Sign → Speech → API → Apps**
+
+1. **Text:** change English into sign words.
+2. **Sign:** play a sign video for each word, or spell it.
+3. **Speech:** change speech into text, without internet.
+4. **API:** make a FastAPI service any app can use.
+5. **Apps:** make a website and an Android app that work offline.
 
 ---
 
@@ -36,132 +43,137 @@ and an Android app that works fully offline. It uses 347 sign videos, and all 22
 
 ### 4.1 Flow diagram
 
+**Remember: Input → Text → Sign words → Find sign → Play**
+
 ```mermaid
 flowchart TD
-    A([User]) --> B{Input type?}
-    B -- Text --> D[English text]
-    B -- Speech --> C1[ffmpeg: convert to 16 kHz mono audio]
-    C1 --> C2[Vosk: speech to text, offline]
-    C2 --> D
-    D --> E["Algorithm 1: Gloss generation<br/>spaCy + rules (nlp.py)"]
-    E --> F[Gloss words<br/>e.g. HELLO WHAT BE YOU DO]
-    F --> G{"Algorithm 2: for each word<br/>(mapping.py)"}
-    G -- Recorded video found --> H1[Recorded sign video<br/>311 word signs]
-    G -- Not found, online mode --> H2[Online ISL video<br/>7,340-word index]
-    G -- Still not found --> H3[Fingerspell<br/>A to Z, 0 to 9 videos]
-    H1 --> I[Ordered list of sign videos]
-    H2 --> I
-    H3 --> I
-    I --> J[FastAPI sends JSON response]
-    J --> K([App plays signs one by one])
+    A[Type text] --> C[English text]
+    B[Speak] --> B1[Vosk changes speech to text]
+    B1 --> C
+    C --> D[Make sign words<br/>spaCy + rules]
+    D --> E{Find a sign<br/>for each word}
+    E -- 1st --> F1[Recorded video]
+    E -- 2nd --> F2[Online video]
+    E -- 3rd --> F3[Spell letters]
+    F1 --> G[List of videos]
+    F2 --> G
+    F3 --> G
+    G --> H[App plays signs in order]
 ```
 
-**Simple version to draw by hand in the exam:**
+**Draw this in the exam:**
 
 ```
-        ┌──────────────┐        ┌──────────────┐
-        │  Text input  │        │ Speech input │
-        └──────┬───────┘        └──────┬───────┘
-               │                       ▼
-               │               ┌───────────────────┐
-               │               │ ffmpeg (16 kHz)   │
-               │               │ Vosk: speech→text │
-               │               └─────────┬─────────┘
-               ▼                         │
-        ┌────────────────────────────────▼──┐
-        │ Algorithm 1: Gloss generation     │
-        │ spaCy + rules → HELLO WHAT BE ... │
-        └─────────────────┬─────────────────┘
-                          ▼
-        ┌───────────────────────────────────┐
-        │ Algorithm 2: Find sign per word   │
-        │ 1. Recorded video                 │
-        │ 2. Online ISL video (online mode) │
-        │ 3. Fingerspell letters            │
-        └─────────────────┬─────────────────┘
-                          ▼
-        ┌───────────────────────────────────┐
-        │ FastAPI response (video list)     │
-        └─────────────────┬─────────────────┘
-                          ▼
-        ┌───────────────────────────────────┐
-        │ App plays the signs in order      │
-        └───────────────────────────────────┘
+   [ Type ]        [ Speak ]
+       │               │
+       │               ▼
+       │        [ Vosk: speech → text ]
+       │               │
+       └──────┬────────┘
+              ▼
+   [ Make sign words (spaCy + rules) ]
+              │
+              ▼
+   [ Find sign: Video → Online → Spell ]
+              │
+              ▼
+   [ FastAPI sends the video list ]
+              │
+              ▼
+   [ App plays the signs ]
 ```
 
-### 4.2 Algorithm 1: Gloss generation (`nlp.py`)
+### 4.2 Algorithm 1: Make sign words (gloss)
 
-1. Remove punctuation and fillers (um, uh).
-2. Map pronouns (I, me → ME).
-3. Lemmatize with spaCy (walked → WALK).
-4. Keep question words and "not" (WHAT, WHERE, NOT).
-5. Join phrases and apply aliases (THANK_YOU, HI → HELLO).
+**Remember: Clean → Me → Root → Keep → Join**
 
-**Example:** "hello, what are you doing" → `HELLO WHAT BE YOU DO`
+| Step | What it does | Example |
+|---|---|---|
+| 1. **Clean** | Remove punctuation and "um", "uh" | "hello," → hello |
+| 2. **Me** | Change I / me to ME | I → ME |
+| 3. **Root** | Use the root word (spaCy lemma) | walked → WALK |
+| 4. **Keep** | Keep question words and "not" | WHAT, WHERE, NOT |
+| 5. **Join** | Join phrases, use common names | thank you → THANK_YOU, hi → HELLO |
 
-### 4.3 Algorithm 2: Asset resolution (`mapping.py`)
+**Example:** "hello, what are you doing" → **HELLO WHAT BE YOU DO**
 
-For each gloss word, try in this order:
+### 4.3 Algorithm 2: Find a sign for each word
 
-1. **Recorded sign video:** 311 word signs.
-2. **Online ISL video:** only in online mode (index of 7,340 words).
-3. **Fingerspell:** spell the word with the A–Z and 0–9 letter videos.
+**Remember: V-O-S = Video → Online → Spell**
 
-**Example:** a name with no video, "vishwak" → `V I S H W A K` (spelled).
+1. **Video:** play our recorded sign video (311 words).
+2. **Online:** if online, play an ISL video from the internet (7,340 words).
+3. **Spell:** if nothing is found, spell it with letter videos (A–Z, 0–9).
+
+**Example:** "vishwak" has no video → **V I S H W A K**
 
 ### 4.4 Software and tools
 
+**Remember: back, voice, words, front, phone**
+
 | Part | Tool |
 |---|---|
-| Language | Python 3.11 |
-| Backend | FastAPI, Uvicorn |
-| Speech to text | Vosk (small English model), ffmpeg |
-| NLP | spaCy 3.7 |
-| Placeholder animation | Pillow (stick-figure GIF) |
-| Web app | Next.js 14.2, React, Tailwind CSS |
-| Android app | Capacitor 8.5 |
-| Deployment | Docker, Render, Vercel |
-| Testing | pytest |
+| Back end | **Python 3.11 + FastAPI** |
+| Voice | **Vosk + ffmpeg** |
+| Words | **spaCy 3.7** |
+| Front end | **Next.js + React + Tailwind CSS** |
+| Phone | **Capacitor (Android app)** |
+| Others | Pillow (stick figure), Docker, Render, Vercel, pytest |
 
-**API endpoints:** `POST /translate-text`, `POST /translate-speech`, `GET /dictionary`,
-`GET /placeholder/{token}.gif`, `GET /health`.
+**API endpoints (5):** `/translate-text`, `/translate-speech`, `/dictionary`, `/placeholder`, `/health`
 
 ---
 
 ## 5. Results
 
-- **347 sign videos:** 311 word signs and 36 letter and digit signs.
-- **22 / 22 tests pass** across 7 test modules.
-- **Coverage test** (offline mode):
+**Remember: 347 = 311 + 36, and 22 out of 22**
 
-| Test text | Gloss words | Recorded sign | With online videos |
-|---|---|---|---|
-| 50 COCO image captions | 518 | 50.4% | 68.7% |
-| 50 Wikinews sentences | 874 | 32.6% | 50.7% |
+- **347 sign videos** = **311** word signs + **36** letters and numbers.
+- **22 / 22 tests pass.**
+- **Coverage test** (how many words got a recorded sign):
 
-  Almost all other words were fingerspelled.
-- The Android app runs fully offline: all sign videos and the speech model are on the phone.
+| Text | Got a sign | With online videos |
+|---|---|---|
+| 50 COCO captions | **50.4%** (about half) | 68.7% |
+| 50 Wikinews sentences | **32.6%** (about one third) | 50.7% |
 
-Note: this measures **coverage** (how many words got a sign), not translation accuracy.
+- Almost all other words were spelled.
+- The Android app works **fully offline**.
+
+**Remember: captions → half, news → one third.**
+
+Say **"coverage"**, not "accuracy".
 
 ---
 
 ## 6. Conclusion
 
-SignAction shows that English can be turned into ISL signs without training data or a GPU,
-on a normal phone, offline.
+SignAction changes English into ISL signs **without training data, without a GPU and without internet**.
 
-**Limitations:** English word order (not ISL grammar), no facial expressions,
-only 311 word signs, not yet tested with Deaf users.
+**Limitations** (**remember: Order, Face, Few, Users**):
+- **Order:** uses English word order, not ISL order.
+- **Face:** no facial expressions.
+- **Few:** only 311 word signs.
+- **Users:** not yet tested with Deaf users.
 
-**Future scope:** more licensed sign videos, ISL word order, facial expressions,
-a study with Deaf signers, and two-way translation (sign to text).
+**Future scope** (**fix the limitations + two-way**):
+- More sign videos.
+- ISL word order.
+- Facial expressions.
+- Testing with Deaf users.
+- Two-way: sign → text.
 
 ---
 
-## Tips for writing
+## Quick revision (read 2 minutes before the exam)
 
-- Underline each heading.
-- Draw the flow diagram with boxes and arrows. Use the hand-drawn version above.
-- If time is short, write Methodology and Results first.
-- Say "coverage", not "accuracy".
+| Topic | Remember |
+|---|---|
+| One line | English in → ISL signs out, offline |
+| Objectives | Text → Sign → Speech → API → Apps |
+| Algorithm 1 | Clean → Me → Root → Keep → Join |
+| Algorithm 2 | V-O-S: Video → Online → Spell |
+| Tools | FastAPI, Vosk, spaCy, Next.js, Capacitor |
+| Numbers | 347 = 311 + 36, 22/22 tests |
+| Coverage | Captions about half, news about one third |
+| Limits | Order, Face, Few, Users |
