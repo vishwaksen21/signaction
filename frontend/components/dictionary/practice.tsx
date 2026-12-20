@@ -6,7 +6,7 @@ import { Check, RotateCcw, X } from 'lucide-react';
 import { SignViewer } from '../sign-viewer';
 import type { DictionaryItem } from '../../lib/api';
 import { formatToken } from '../../lib/sign-sequence';
-import { playFlip } from '../../lib/sounds';
+import { playFlip, playStamp } from '../../lib/sounds';
 import { haptic } from '../../lib/haptics';
 import { useBackToClose } from '../../lib/native';
 import { spring } from '../../lib/motion';
@@ -188,7 +188,8 @@ export function Practice({ pool, onClose }: { pool: DictionaryItem[]; onClose: (
         </div>
 
         {done ? (
-          <div className="flex flex-col items-center px-4 py-10 text-center">
+          <div className="relative flex flex-col items-center px-4 py-10 text-center">
+            <Stamp />
             <p className="font-display text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-label">
               Nice <span className="font-medium italic text-accent">work.</span>
             </p>
@@ -293,6 +294,31 @@ export function Practice({ pool, onClose }: { pool: DictionaryItem[]; onClose: (
           </>
         )}
       </motion.div>
+    </motion.div>
+  );
+}
+
+/** An ink stamp that thumps down on the finished round: PRACTISED, and today's date. */
+function Stamp() {
+  const reduce = useReducedMotion();
+  const date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+  useEffect(() => {
+    const t = window.setTimeout(playStamp, reduce ? 0 : 380);
+    return () => window.clearTimeout(t);
+  }, [reduce]);
+  return (
+    <motion.div
+      aria-label={`Practised, ${date}`}
+      role="img"
+      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4, rotate: -24 }}
+      animate={{ opacity: 0.9, scale: 1, rotate: -9 }}
+      transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 520, damping: 18, delay: 0.25 }}
+      className="mb-6 rounded-xl border-[3px] border-accent px-4 py-2 text-accent [mask-image:radial-gradient(circle_at_30%_40%,black_55%,rgba(0,0,0,0.75)_75%,black_95%)]"
+    >
+      <span className="block rounded-md border border-accent/70 px-3 py-1">
+        <span className="block text-[1.25rem] font-black uppercase tracking-[0.22em]">Practised</span>
+        <span className="block text-[0.7rem] font-bold tracking-[0.2em]">{date}</span>
+      </span>
     </motion.div>
   );
 }
