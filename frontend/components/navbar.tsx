@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { BulbToggle } from '@/components/ui/bulb-toggle';
 import { OFFICIAL_APK_DOWNLOAD_URL } from '../lib/platform';
@@ -21,6 +22,25 @@ export function Navbar() {
   const pathname = usePathname() ?? '/';
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const reduce = useReducedMotion();
+  const logo = useAnimationControls();
+
+  // The logo waves hello: once on someone's first visit, and whenever the pointer comes to it.
+  const wave = () => {
+    if (reduce) return;
+    void logo.start({ rotate: [0, 20, -10, 18, -6, 10, 0], transition: { duration: 1.2, ease: 'easeInOut' } });
+  };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('signaction-waved')) return;
+      localStorage.setItem('signaction-waved', '1');
+    } catch {
+      return;
+    }
+    const t = window.setTimeout(wave, 900);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on the first visit
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -48,8 +68,10 @@ export function Navbar() {
           )}
         >
           <div className="flex h-14 items-center gap-6 pl-3 pr-2 sm:pl-4">
-            <Link href="/" className="flex min-w-0 items-center gap-2 rounded-full focus-ring">
-              <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0" priority />
+            <Link href="/" onMouseEnter={wave} className="flex min-w-0 items-center gap-2 rounded-full focus-ring">
+              <motion.span animate={logo} style={{ originX: 0.7, originY: 0.85 }} className="shrink-0">
+                <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8" priority />
+              </motion.span>
               <span className="truncate text-[1.0625rem] font-semibold tracking-[-0.01em] text-label">SignAction</span>
             </Link>
 
