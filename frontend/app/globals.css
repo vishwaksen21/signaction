@@ -137,6 +137,12 @@
     overscroll-behavior-y: none;
     scroll-behavior: smooth;
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   html,
   body {
     min-height: 100%;

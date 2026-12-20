@@ -392,7 +392,7 @@ export default function DictionaryPage() {
 
               <div className="flex items-start gap-3 px-4 pb-3 pt-3">
                 <div className="min-w-0 flex-1">
-                  <h2 id="sign-sheet-title" className="text-title-2 text-label [overflow-wrap:anywhere]">
+                  <h2 id="sign-sheet-title" className="text-title-1 font-display font-semibold tracking-[-0.02em] text-label [overflow-wrap:anywhere]">
                     {formatToken(selectedSign.token).trim() || 'Untitled sign'}
                   </h2>
                   <p className="mt-0.5 text-footnote text-label-secondary">

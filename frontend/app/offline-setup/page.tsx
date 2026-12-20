@@ -130,7 +130,7 @@ export default function OfflineSetupPage() {
           <div>
             <RevealWords
               text="What gets saved"
-              className="text-[clamp(2rem,3vw+1rem,3rem)] font-bold [overflow-wrap:anywhere] leading-[1.04] tracking-[-0.035em]"
+              className="text-[clamp(2.25rem,3.5vw+1.25rem,3.5rem)] font-display font-semibold [overflow-wrap:anywhere] leading-[1] tracking-[-0.02em]"
             />
             <ul className="mt-8 space-y-3">
               {parts.map((part, i) => (
@@ -182,7 +182,7 @@ export default function OfflineSetupPage() {
                 ) : state === 'idle' || state === 'error' ? (
                   <Panel key="idle">
                     <p className="text-footnote font-semibold text-label-secondary">About 80 MB, once</p>
-                    <h2 className="mt-1 text-title-1 text-label">Save SignAction to this browser</h2>
+                    <h2 className="mt-1 text-title-1 font-display font-semibold tracking-[-0.02em] text-label">Save SignAction to this browser</h2>
                     <p className="mt-2 text-body text-label-secondary">
                       Best done on Wi-Fi. It stays saved until you clear this site’s data.
                     </p>
@@ -215,7 +215,7 @@ export default function OfflineSetupPage() {
                   </Panel>
                 ) : state === 'downloading' ? (
                   <Panel key="downloading">
-                    <h2 className="text-title-2 text-label">Saving to this browser…</h2>
+                    <h2 className="text-title-2 font-display font-semibold tracking-[-0.02em] text-label">Saving to this browser…</h2>
                     <div className="mt-6 flex items-end justify-between">
                       <span className="text-[3.5rem] font-bold leading-none tracking-[-0.04em] text-accent" aria-live="polite">
                         {percent}%
@@ -303,7 +303,7 @@ export default function OfflineSetupPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <RevealWords
             text="How it works"
-            className="text-[clamp(2rem,3vw+1rem,3rem)] font-bold [overflow-wrap:anywhere] leading-[1.04] tracking-[-0.035em]"
+            className="text-[clamp(2.25rem,3.5vw+1.25rem,3.5rem)] font-display font-semibold [overflow-wrap:anywhere] leading-[1] tracking-[-0.02em]"
           />
           <ol className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[repeat(3,minmax(0,1fr))]">
             {[
@@ -370,7 +370,7 @@ function Done({ title, body, celebrate }: { title: string; body: string; celebra
           <Check size={36} strokeWidth={2.5} aria-hidden="true" />
         </motion.span>
       </span>
-      <h2 className="mt-6 text-title-1 text-label">{title}</h2>
+      <h2 className="mt-6 text-title-1 font-display font-semibold tracking-[-0.02em] text-label">{title}</h2>
       <p className="mx-auto mt-2 max-w-sm text-body text-label-secondary">{body}</p>
       <Link
         href="/translator"

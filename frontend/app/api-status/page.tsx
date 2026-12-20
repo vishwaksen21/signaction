@@ -159,7 +159,7 @@ function Result({
           <Icon size={34} strokeWidth={2.25} aria-hidden="true" />
         </motion.span>
       </span>
-      <h2 className="mt-6 text-title-1 text-label">{title}</h2>
+      <h2 className="mt-6 text-title-1 font-display font-semibold tracking-[-0.02em] text-label">{title}</h2>
       <p className="mt-2 max-w-md text-body text-label-secondary">{body}</p>
       {detail && (
         <p

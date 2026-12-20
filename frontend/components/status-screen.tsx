@@ -35,7 +35,7 @@ export function StatusScreen({
       <span className="flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-white shadow-card ring-1 ring-separator/10">
         <Image src="/logo.png" alt="" width={44} height={44} className="h-[70%] w-[70%]" />
       </span>
-      <h1 className="mt-5 text-title-2 font-semibold tracking-[-0.02em] text-label">{title}</h1>
+      <h1 className="mt-5 text-title-1 font-display font-semibold tracking-[-0.02em] text-label">{title}</h1>
       <p className="mt-2 max-w-sm text-subhead text-label-secondary [overflow-wrap:anywhere]">{message}</p>
       <div className="mt-7 flex w-full max-w-xs flex-col gap-2">
         {onRetry ? (

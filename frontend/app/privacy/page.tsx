@@ -103,7 +103,7 @@ export default function PrivacyPage() {
       <div className="mx-auto flex max-w-2xl flex-col gap-8">
         {SECTIONS.map((s) => (
           <section key={s.title}>
-            <h2 className="text-title-3 text-label">{s.title}</h2>
+            <h2 className="text-title-2 font-display font-semibold tracking-[-0.02em] text-label">{s.title}</h2>
             <div className="mt-2 flex flex-col gap-3 text-body text-label-secondary">{s.body}</div>
           </section>
         ))}

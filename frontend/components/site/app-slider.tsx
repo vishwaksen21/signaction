@@ -84,10 +84,6 @@ export function AppSlider() {
 
       {/* Phones on a track: drag, swipe, or use the buttons. */}
       <div className="relative mt-14 h-[calc(var(--card)*2.2+2rem)]" style={{ ['--card' as string]: `${cardW}px` }}>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl"
-        />
         <motion.div
           drag="x"
           dragSnapToOrigin
