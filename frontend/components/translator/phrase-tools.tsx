@@ -153,7 +153,7 @@ function FullScreen({
         >
           <div className="sticky top-0 z-10 border-b border-separator/15 bg-canvas/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
             <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-3 px-4">
-              <h2 className="text-title-3 text-label">{title}</h2>
+              <h2 className="text-title-2 font-display font-semibold tracking-[-0.02em] text-label">{title}</h2>
               <button
                 ref={closeRef}
                 type="button"

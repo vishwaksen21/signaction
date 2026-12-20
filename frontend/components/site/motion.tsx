@@ -34,6 +34,21 @@ export function Reveal({
   );
 }
 
+/**
+ * Like Reveal, but it watches its own (unmoved) box rather than the moving content, so content
+ * that starts below a clipped edge, such as the footer's big word at the very end of the page,
+ * still rises into view.
+ */
+export function RiseIn({ children, y = 80, className }: { children: ReactNode; y?: number; className?: string }) {
+  return (
+    <motion.div className={className} initial="hidden" whileInView="shown" viewport={{ once: true }}>
+      <motion.div variants={{ hidden: { opacity: 0, y }, shown: { opacity: 1, y: 0 } }} transition={{ duration: 0.7, ease }}>
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
+
 /** A heading whose words rise into place one after another. */
 export function RevealWords({
   text,
