@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, Globe, Hand, MessageCircle, Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Type } from 'lucide-react';
 import { SignViewer } from '../sign-viewer';
-import { SegmentedControl } from '../ui/segmented-control';
+import { SpeedKnob } from '../ui/speed-knob';
 import { Notice } from '../ui/notice';
 import { buildSegments, findUnsignableWords, formatToken, type SignSegment } from '../../lib/sign-sequence';
 import { normalizeCasualEnglish } from '../../lib/casual-english';
@@ -13,12 +13,6 @@ import { isNativeApk } from '../../lib/platform';
 import { suggestWord } from '../../lib/suggest';
 import { spring } from '../../lib/motion';
 import { cn } from '../../lib/utils';
-
-const SPEEDS = [
-  { value: 0.5, label: '0.5×', ariaLabel: 'Half speed' },
-  { value: 0.75, label: '0.75×', ariaLabel: 'Three-quarter speed' },
-  { value: 1, label: '1×', ariaLabel: 'Normal speed' },
-];
 
 function quoteList(words: string[]): string {
   const quoted = words.map((w) => `“${w}”`);
@@ -246,16 +240,7 @@ export function SignPlayer({
       {/* Controls */}
       <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
         <div className="order-2 flex flex-wrap items-center justify-between gap-3 sm:order-1 sm:justify-start">
-          <SegmentedControl
-            ariaLabel="Playback speed"
-            size="compact"
-            options={SPEEDS}
-            value={speed}
-            onChange={(v) => {
-              haptic('select');
-              setSpeed(v);
-            }}
-          />
+          <SpeedKnob value={speed} onChange={setSpeed} />
           <ReplayButton onClick={replay} className="sm:hidden" />
         </div>
 

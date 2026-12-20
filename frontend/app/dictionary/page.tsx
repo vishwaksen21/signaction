@@ -3,11 +3,13 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Globe, Search, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Globe, Layers, Search, X } from 'lucide-react';
 import { useDictionary } from '../../hooks/use-dictionary';
 import { SignViewer } from '../../components/sign-viewer';
 import { PageFrame } from '../../components/page-frame';
 import { SegmentedControl } from '../../components/ui/segmented-control';
+import { SpeedKnob } from '../../components/ui/speed-knob';
+import { Practice } from '../../components/dictionary/practice';
 import { Notice } from '../../components/ui/notice';
 import { Skeleton } from '../../components/ui/skeleton';
 import type { DictionaryItem } from '../../lib/api';
@@ -32,12 +34,6 @@ const CATEGORIES = [
   { id: 'alpha', label: 'Letters' },
   { id: 'num', label: 'Numbers' },
   { id: 'greetings', label: 'Common' },
-];
-
-const SPEEDS = [
-  { value: 0.5, label: '0.5×', ariaLabel: 'Half speed' },
-  { value: 0.75, label: '0.75×', ariaLabel: 'Three-quarter speed' },
-  { value: 1, label: '1×', ariaLabel: 'Normal speed' },
 ];
 
 /** Section heading for a sign: its first letter, "0–9" for numbers, "#" for anything else. */
@@ -68,6 +64,9 @@ export default function DictionaryPage() {
   const [selectedSignIndex, setSelectedSignIndex] = useState<number | null>(null);
   const [modalSpeed, setModalSpeed] = useState<number>(1.0);
   const [copied, setCopied] = useState<boolean>(false);
+  const [practising, setPractising] = useState(false);
+  // A letter or digit pressed on the keyboard, waiting for the filters to clear before it opens.
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
 
   const dictionary = useDictionary();
   const { data } = dictionary;
@@ -165,6 +164,35 @@ export default function DictionaryPage() {
     };
   }, [selectedSignIndex, handlePrevSign, handleNextSign]);
 
+  // Press a letter or number key to see its sign (computers). Typing in the search box is left alone.
+  useEffect(() => {
+    if (practising) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || !/[a-z0-9]/i.test(e.key)) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      setQuery('');
+      setLetter('');
+      setCategory('all');
+      setPendingKey(e.key.toUpperCase());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [practising]);
+
+  useEffect(() => {
+    if (!pendingKey) return;
+    const i = filtered.findIndex((item) => item.token.toUpperCase() === pendingKey);
+    if (i >= 0) {
+      haptic('select');
+      setSelectedSignIndex(i);
+      setPendingKey(null);
+    } else if (!query && !letter && category === 'all') {
+      setPendingKey(null); // no sign for that key
+    }
+  }, [pendingKey, filtered, query, letter, category]);
+
   const handleCopyToken = () => {
     if (!selectedSign) return;
     navigator.clipboard?.writeText(selectedSign.token);
@@ -231,17 +259,30 @@ export default function DictionaryPage() {
             )}
           </div>
 
-          <SegmentedControl
-            ariaLabel="Kind of sign"
-            options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
-            value={category}
-            onChange={(id) => {
-              setCategory(id);
-              if (id !== 'all') setLetter('');
-            }}
-            size="compact"
-            className="self-start"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedControl
+              ariaLabel="Kind of sign"
+              options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+              value={category}
+              onChange={(id) => {
+                setCategory(id);
+                if (id !== 'all') setLetter('');
+              }}
+              size="compact"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                haptic('tap');
+                setPractising(true);
+              }}
+              disabled={filtered.length === 0}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-accent/10 px-4 text-subhead font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40 focus-ring"
+            >
+              <Layers size={16} strokeWidth={2} aria-hidden="true" />
+              Practice
+            </button>
+          </div>
 
           {/* First letter */}
           <div className="-mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-2 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="First letter">
@@ -259,6 +300,10 @@ export default function DictionaryPage() {
               </LetterChip>
             ))}
           </div>
+
+          <p className="hidden px-1 text-footnote text-label-tertiary [@media(hover:hover)]:block">
+            Tip: press any letter or number key to see its sign.
+          </p>
 
           {error && (
             <Notice tone="danger" icon={<AlertCircle size={16} strokeWidth={1.75} />}>
@@ -365,6 +410,10 @@ export default function DictionaryPage() {
         </div>
       </PageFrame>
 
+      <AnimatePresence>
+        {practising && <Practice key="practice" pool={filtered} onClose={() => setPractising(false)} />}
+      </AnimatePresence>
+
       {/* Sign detail: a bottom sheet on phones, a dialog on wider screens. */}
       <AnimatePresence>
         {selectedSign && (
@@ -433,13 +482,7 @@ export default function DictionaryPage() {
                     <ChevronRight size={22} strokeWidth={2} />
                   </SheetIconButton>
                 </div>
-                <SegmentedControl
-                  ariaLabel="Playback speed"
-                  options={SPEEDS}
-                  value={modalSpeed}
-                  onChange={setModalSpeed}
-                  size="compact"
-                />
+                <SpeedKnob value={modalSpeed} onChange={setModalSpeed} />
               </div>
 
               <div className="flex flex-col gap-2 p-4">

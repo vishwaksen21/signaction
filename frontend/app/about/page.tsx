@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Download, Github, Keyboard, Mic, Plus, type LucideIcon } from 'lucide-react';
 import { PageHero } from '../../components/site/page-hero';
 import { Reveal, RevealWords } from '../../components/site/motion';
+import { SignWord } from '../../components/site/sign-word';
 import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL, isNativeApk } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
@@ -84,8 +85,9 @@ export default function AboutPage() {
   return (
     <div className="bg-canvas text-label">
       <PageHero eyebrow="About SignAction" title={'English, shown\nin signs.'}>
-        SignAction turns English text and speech into Indian Sign Language videos, one sign at a time. It’s for
-        showing someone what you mean, and for learning the signs for everyday words.
+        SignAction turns <SignWord token="ENGLISH">English</SignWord> text and speech into Indian Sign Language videos,
+        one sign at a time. It’s for showing someone what you <SignWord token="MEAN">mean</SignWord>, and for{' '}
+        <SignWord token="LEARN">learning</SignWord> the signs for everyday <SignWord token="WORDS">words</SignWord>.
       </PageHero>
 
       {/* Three ways to use it */}

@@ -2,6 +2,7 @@ import { AndroidBand } from '../components/site/android-band';
 import { AppSlider } from '../components/site/app-slider';
 import { Hero } from '../components/site/hero';
 import { HowItWorks } from '../components/site/how-it-works';
+import { PlayWithSigns } from '../components/site/play-with-signs';
 import { WhereItRuns } from '../components/site/where-it-runs';
 import { WordMarquee } from '../components/site/word-marquee';
 
@@ -10,6 +11,7 @@ function LandingPage() {
     <div className="bg-canvas text-label">
       <Hero />
       <HowItWorks />
+      <PlayWithSigns />
       <AppSlider />
       <WhereItRuns />
       <WordMarquee />

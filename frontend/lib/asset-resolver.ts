@@ -619,3 +619,9 @@ export function extractWordFromUrl(url: string): string {
   return filename.replace(/\.[^.]+$/, '').toUpperCase();
 }
 
+
+/** The bundled video for a sign, or null when there is no recorded sign for it. */
+export function localSignUrl(token: string): string | null {
+  const t = token.toUpperCase().trim();
+  return KNOWN_SIGN_TOKENS.has(t) ? `${ASSETS_BASE}/${t}.mp4` : null;
+}
