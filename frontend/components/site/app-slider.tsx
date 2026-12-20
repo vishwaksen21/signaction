@@ -82,7 +82,7 @@ export function AppSlider() {
       </div>
 
       {/* Phones on a track: drag, swipe, or use the buttons. */}
-      <div className="relative mt-14 h-[calc(var(--card)*2.164+2rem)]" style={{ ['--card' as string]: `${cardW}px` }}>
+      <div className="relative mt-14 h-[calc(var(--card)*2.2+2rem)]" style={{ ['--card' as string]: `${cardW}px` }}>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[min(42rem,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl"
@@ -111,7 +111,7 @@ export function AppSlider() {
                   key={s.name}
                   ref={i === 0 ? cardRef : undefined}
                   className="w-[min(15rem,62vw)] shrink-0 sm:w-[16.5rem]"
-                  animate={{ scale: on ? 1 : 0.84, opacity: on ? 1 : 0.45, rotate: on ? 0 : i < index ? -3 : 3 }}
+                  animate={{ scale: on ? 1 : 0.86, opacity: on ? 1 : 0.5 }}
                   transition={{ type: 'spring', stiffness: 200, damping: 24 }}
                   onClick={() => go(i)}
                   role="group"
