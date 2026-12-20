@@ -6,7 +6,8 @@ import { ArrowRight, Download } from 'lucide-react';
 import { useRef } from 'react';
 import { HeroDemo } from './hero-demo';
 import { Waves } from './waves';
-import { CountUp, RevealWords } from './motion';
+import { RevealWords } from './motion';
+import { SplitFlap } from './split-flap';
 import { SignWord } from './sign-word';
 import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL } from '../../lib/platform';
 
@@ -97,9 +98,9 @@ export function Hero() {
         </div>
 
         <dl className="relative grid grid-cols-1 border-t border-white/15 sm:grid-cols-3">
-          <Stat value={<CountUp to={347} />} label="signs in the dictionary" />
-          <Stat value="A–Z" label="spelling for names and new words" />
-          <Stat value={OFFICIAL_APK_SIZE_LABEL} label="Android app that works offline" />
+          <Stat value={<SplitFlap value="347" />} label="signs in the dictionary" />
+          <Stat value={<SplitFlap value="A–Z" />} label="spelling for names and new words" />
+          <Stat value={<SplitFlap value={OFFICIAL_APK_SIZE_LABEL} />} label="Android app that works offline" />
         </dl>
       </motion.div>
     </section>
