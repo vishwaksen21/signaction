@@ -25,8 +25,6 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   },
 ];
 
-const FACTS = ['347 signs', 'A–Z spelling', 'Works offline'];
-
 const linkClass =
   'group inline-flex min-h-[40px] items-center gap-1 rounded-md text-subhead text-white/65 transition-colors hover:text-white focus-ring';
 const arrowClass =
@@ -37,12 +35,11 @@ export function Footer() {
   return (
     <footer className="bg-canvas px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
       <div className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#0A2156] via-[#071839] to-[#040D22] text-white ring-1 ring-white/10">
-        {/* glows and a faint grid, decoration only */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -left-48 -top-48 h-[34rem] w-[34rem] bg-[radial-gradient(closest-side,rgba(10,99,255,0.5),transparent)]" />
-          <div className="absolute -right-40 top-1/3 h-[30rem] w-[30rem] bg-[radial-gradient(closest-side,rgba(18,207,243,0.14),transparent)]" />
-          <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_60%_at_30%_0%,black,transparent)]" />
-        </div>
+        {/* the same soft light as the blue hero, decoration only */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-48 -top-48 -z-10 h-[34rem] w-[34rem] bg-[radial-gradient(closest-side,rgba(10,99,255,0.45),transparent)]"
+        />
 
         <div className="mx-auto max-w-6xl px-6 pt-14 sm:px-10 lg:px-12 lg:pt-16">
           <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-[1.45fr_0.7fr_0.9fr_1.35fr] lg:gap-x-10">
@@ -59,16 +56,6 @@ export function Footer() {
               <p className="mt-3 max-w-xs text-footnote text-white/60">
                 Type or say a sentence and watch it played as Indian Sign Language videos.
               </p>
-              <ul className="mt-5 flex flex-wrap gap-2" aria-label="At a glance">
-                {FACTS.map((fact) => (
-                  <li
-                    key={fact}
-                    className="rounded-full bg-white/[0.07] px-3 py-1 text-[0.75rem] font-medium text-white/80 ring-1 ring-white/10"
-                  >
-                    {fact}
-                  </li>
-                ))}
-              </ul>
             </div>
 
             {COLUMNS.map((column) => (
@@ -126,7 +113,7 @@ export function Footer() {
         <RiseIn className="overflow-hidden" y={80}>
           <p
             aria-hidden="true"
-            className="-mb-[0.12em] select-none bg-gradient-to-b from-white via-[#86B2FF]/80 to-[#1E6BFF]/0 bg-clip-text pb-[0.2em] text-center font-display text-[min(17vw,15.5rem)] font-semibold leading-[0.9] tracking-[-0.03em] text-transparent"
+            className="-mb-[0.12em] select-none pb-[0.2em] text-center font-display text-[min(17vw,15.5rem)] font-semibold leading-[0.9] tracking-[-0.03em] text-[#1F4FAE]"
           >
             Sign<span className="font-medium italic">Action</span>
           </p>

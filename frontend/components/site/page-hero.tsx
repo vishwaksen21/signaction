@@ -43,9 +43,8 @@ export function PageHero({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease }}
-              className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/[0.12] px-3 py-1.5 text-footnote font-semibold text-[#DCE7FF] ring-1 ring-white/15"
+              className="mb-3 text-subhead font-semibold text-[#DCE7FF]"
             >
-              <span className="h-2 w-2 rounded-full bg-white" aria-hidden="true" />
               {eyebrow}
             </motion.p>
           )}
