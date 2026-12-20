@@ -21,6 +21,7 @@ import { isNativeApk } from '../../lib/platform';
 import { haptic } from '../../lib/haptics';
 import { micErrorMessage } from '../../lib/mic-errors';
 import { useOnBackground } from '../../lib/native';
+import { browserSpeechAvailable, createBrowserSpeech } from '../../lib/browser-speech';
 
 type Mode = 'online' | 'offline';
 
@@ -33,6 +34,8 @@ export default function RealtimePage() {
   const [gestures, setGestures] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isNative, setIsNative] = useState(false);
+  // Online, the browser's own speech recognition is used when it has one (Chrome, Edge, Safari).
+  const [browserSpeech, setBrowserSpeech] = useState(false);
 
   // Offline model state
   const [modelReady, setModelReady] = useState(false);
@@ -49,6 +52,8 @@ export default function RealtimePage() {
     .filter(Boolean)
     .join(' ')
     .trim();
+
+  useEffect(() => setBrowserSpeech(browserSpeechAvailable()), []);
 
   // Live is about speaking: wake the speech server now, so it's ready for the first words.
   useEffect(() => wakeSpeechServer(), []);
@@ -158,6 +163,33 @@ export default function RealtimePage() {
     }
 
     try {
+      if (mode === 'online' && browserSpeechAvailable()) {
+        const speech = createBrowserSpeech({
+          onPartial: (text) => {
+            pendingRef.current = text;
+            setPartialTranscript(text);
+          },
+          onResult: (text) => {
+            pendingRef.current = '';
+            setPartialTranscript('');
+            setCommittedTranscript((prev) => (prev ? `${prev} ${text}` : text));
+            const result = translateTextOffline(text, { allowOnlineFallback: navigator.onLine });
+            setTokens(result.tokens);
+            setGestures(result.gestures);
+          },
+          onError: (err) => {
+            setError(micErrorMessage(err, native));
+            setRunning(false);
+            setPartialTranscript('');
+            mediaRecorderRef.current = null;
+          },
+        });
+        mediaRecorderRef.current = { stop: () => speech.stop() };
+        speech.start();
+        setRunning(true);
+        return;
+      }
+
       if (mode === 'online') {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
@@ -376,6 +408,11 @@ export default function RealtimePage() {
             {mode === 'offline' ? (
               <Notice icon={<Smartphone size={16} strokeWidth={1.75} />}>
                 Speech is recognised on this device. Nothing is sent to a server.
+              </Notice>
+            ) : browserSpeech ? (
+              <Notice icon={<Cloud size={16} strokeWidth={1.75} />}>
+                Your browser recognises your speech with its own speech service, such as Google in Chrome or
+                Apple in Safari.
               </Notice>
             ) : (
               <Notice icon={<Cloud size={16} strokeWidth={1.75} />}>

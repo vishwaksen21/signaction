@@ -53,14 +53,14 @@ export function resolveApiUrl(urlOrPath: string): string {
   return u;
 }
 
-async function http<T>(path: string, init: RequestInit): Promise<T> {
+async function http<T>(path: string, init: RequestInit, timeoutMs = 6000): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
   const API_BASE = getApiBase();
   const url = API_BASE ? `${API_BASE}${path}` : path;
 
-  // Add 6-second timeout to prevent requests from hanging indefinitely on sleeping backends
+  // Timeout so requests don't hang on a sleeping backend (6 s unless the caller needs longer)
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   if (init.signal) {
     init.signal.addEventListener('abort', () => controller.abort());
   }
@@ -125,10 +125,11 @@ export async function translateSpeechOnce(file: File): Promise<TranslateResponse
     try {
       const form = new FormData();
       form.append('file', file);
+      // Speech takes longer: upload, then recognition on a small free server.
       const data = await http<TranslateResponse>('/translate-speech', {
         method: 'POST',
         body: form,
-      });
+      }, 25000);
       if (!data.transcript?.trim() && (!data.tokens || data.tokens.length === 0)) {
         throw new Error('NO_SPEECH_DETECTED');
       }
