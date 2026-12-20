@@ -2,6 +2,7 @@
 
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cn } from '../../lib/utils';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -40,6 +41,7 @@ export function RevealWords({
   className,
   delay = 0,
   onLoad = false,
+  lastLineClassName,
 }: {
   text: string;
   as?: 'h1' | 'h2' | 'h3';
@@ -47,6 +49,8 @@ export function RevealWords({
   delay?: number;
   /** Animate on mount (for the hero) instead of when scrolled into view. */
   onLoad?: boolean;
+  /** Extra classes for the last line, e.g. the italic accent of a two-line heading. */
+  lastLineClassName?: string;
 }) {
   const lines = text.split('\n');
   let index = 0;
@@ -59,7 +63,7 @@ export function RevealWords({
       aria-label={text.replace(/\n/g, ' ')}
     >
       {lines.map((line, li) => (
-        <span key={li} className="block" aria-hidden="true">
+        <span key={li} className={cn('block', li === lines.length - 1 && lines.length > 1 && lastLineClassName)} aria-hidden="true">
           {line.split(' ').map((word, wi) => {
             const i = index++;
             return (

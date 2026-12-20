@@ -42,7 +42,8 @@ export function Hero() {
               onLoad
               delay={0.1}
               text={'Type a sentence.\nWatch it signed.'}
-              className="mt-5 text-[clamp(2.75rem,6vw+1rem,5.25rem)] font-bold leading-[0.98] tracking-[-0.045em] [overflow-wrap:anywhere]"
+              className="mt-5 text-[clamp(2.75rem,4.2vw+1.5rem,5.5rem)] font-display font-normal leading-[0.95] tracking-[-0.01em] [overflow-wrap:anywhere]"
+              lastLineClassName="italic text-[#BFD4FF]"
             />
             <motion.p
               initial={{ opacity: 0, y: 16 }}

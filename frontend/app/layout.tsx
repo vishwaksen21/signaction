@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { Providers } from '../components/providers';
 import { Navbar } from '../components/navbar';
@@ -13,6 +13,14 @@ import { IS_APP_BUILD } from '../lib/app-build';
 
 // Self-hosted at build time, so it also works offline inside the Android app.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+// Tall, narrow serif for the website's big headings.
+const display = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-display',
+});
 
 export const metadata: Metadata = {
   title: 'SignAction - Sign Language Translator',
@@ -60,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
       <body
         className={
           IS_APP_BUILD

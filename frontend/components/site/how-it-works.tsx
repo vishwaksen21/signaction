@@ -40,8 +40,9 @@ export function HowItWorks() {
     <section className="relative bg-surface">
       <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-6 lg:px-8 lg:pt-28">
         <RevealWords
-          text="How a sentence becomes signs"
-          className="max-w-3xl text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em] text-label"
+          text={'How a sentence\nbecomes signs'}
+          lastLineClassName="italic text-accent"
+          className="max-w-3xl text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em] text-label"
         />
       </div>
 

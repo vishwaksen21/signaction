@@ -29,8 +29,9 @@ export function WhereItRuns() {
     <section className="bg-surface py-20 lg:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <RevealWords
-          text="Where your words go"
-          className="text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em] text-label"
+          text={'Where your\nwords go'}
+          lastLineClassName="italic text-accent"
+          className="text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em] text-label"
         />
         <p className="mt-4 max-w-2xl text-body text-label-secondary">
           The website and the Android app work differently. Switch between them to see what each one does with what you

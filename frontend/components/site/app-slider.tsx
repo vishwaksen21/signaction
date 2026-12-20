@@ -76,8 +76,9 @@ export function AppSlider() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <p className="text-footnote font-bold uppercase tracking-[0.14em] text-accent">The Android app</p>
         <RevealWords
-          text="Four screens. That’s the whole app."
-          className="mt-3 max-w-3xl text-[clamp(2.25rem,4vw+1rem,3.75rem)] font-bold [overflow-wrap:anywhere] leading-[1.02] tracking-[-0.035em] text-label"
+          text={'Four screens.\nThat’s the whole app.'}
+          lastLineClassName="italic text-accent"
+          className="mt-3 max-w-3xl text-[clamp(2.75rem,4.5vw+1.25rem,4.75rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1] tracking-[-0.01em] text-label"
         />
       </div>
 

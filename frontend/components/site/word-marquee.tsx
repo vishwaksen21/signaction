@@ -14,12 +14,12 @@ export function WordMarquee() {
     <section className="relative overflow-hidden bg-tint py-20 lg:py-28">
       <div className="mx-auto grid max-w-6xl items-end gap-6 px-4 sm:px-6 lg:grid-cols-[auto_1fr] lg:gap-12 lg:px-8">
         <Reveal>
-          <p className="text-[clamp(5rem,14vw,10rem)] font-bold [overflow-wrap:anywhere] leading-[0.85] tracking-[-0.06em] text-accent">
+          <p className="text-[clamp(6rem,16vw,12rem)] font-display font-normal italic [overflow-wrap:anywhere] leading-[0.85] tracking-[-0.02em] text-accent">
             <CountUp to={347} />
           </p>
         </Reveal>
         <Reveal delay={0.1}>
-          <h2 className="text-[clamp(1.75rem,2.5vw+1rem,2.5rem)] font-bold [overflow-wrap:anywhere] leading-[1.08] tracking-[-0.025em] text-label">
+          <h2 className="text-[clamp(2.25rem,3vw+1.25rem,3.25rem)] font-display font-normal [overflow-wrap:anywhere] leading-[1.05] tracking-[-0.01em] text-label">
             signs to look up, and A to Z for everything else.
           </h2>
           <p className="mt-3 max-w-xl text-body text-label-secondary">
