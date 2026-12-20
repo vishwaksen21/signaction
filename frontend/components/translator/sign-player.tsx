@@ -51,6 +51,11 @@ export function SignPlayer({
   const [speed, setSpeed] = useState(1);
   const stripRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
+  // Whether signs were showing before: then clearing them draws the curtains closed.
+  const hadSigns = useRef(false);
+  useEffect(() => {
+    if (gestures.length > 0) hadSigns.current = true;
+  }, [gestures.length]);
 
   const gesturesKey = gestures.join('|');
 
@@ -154,21 +159,17 @@ export function SignPlayer({
   if (loading) return <PlayerSkeleton />;
 
   if (gestures.length === 0) {
+    // The stage with its curtains drawn, and a small card hung in front of them.
     return (
-      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-tint to-surface p-6 text-center shadow-card ring-1 ring-separator/[0.08]">
-        <motion.span
-          aria-hidden="true"
-          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-accent shadow-card"
-          animate={reduceMotion ? undefined : { rotate: [0, 14, -8, 14, 0] }}
-          transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 2.2, ease: 'easeInOut' }}
-          style={{ transformOrigin: '70% 90%' }}
-        >
-          <Hand size={26} strokeWidth={1.75} />
-        </motion.span>
-        <p className="mt-4 text-headline text-label">Signs play here</p>
-        <p className="mt-1 max-w-[18rem] text-footnote text-label-secondary">
-          {emptyHint}
-        </p>
+      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-[1.5rem] bg-stage p-6 text-center shadow-[0_24px_48px_-24px_rgba(10,22,46,0.55)] ring-1 ring-black/5">
+        <Curtains state={hadSigns.current && !reduceMotion ? 'closing' : 'closed'} />
+        <div className="relative z-10 max-w-[19rem] rounded-2xl bg-surface/95 px-5 py-4 shadow-[0_14px_30px_-12px_rgba(0,0,0,0.6)]">
+          <p className="flex items-center justify-center gap-2 text-headline text-label">
+            <Hand size={18} strokeWidth={2} className="text-accent" aria-hidden="true" />
+            Signs play here
+          </p>
+          <p className="mt-1 text-footnote text-label-secondary">{emptyHint}</p>
+        </div>
       </div>
     );
   }
@@ -206,6 +207,8 @@ export function SignPlayer({
               />
             </div>
           ))}
+        {/* A new sentence opens the curtains. */}
+        {!reduceMotion && <Curtains key={gesturesKey} state="opening" />}
       </div>
 
       {/* Current sign */}
@@ -482,9 +485,23 @@ function ReplayButton({ onClick, className }: { onClick: () => void; className?:
 }
 
 function PlayerSkeleton() {
+  const reduce = useReducedMotion();
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Translating">
-      <div className="aspect-video w-full animate-pulse rounded-[1.5rem] bg-fill/[0.14]" />
+      <div className="flex aspect-video w-full items-center justify-center gap-4 rounded-[1.5rem] bg-stage">
+        {/* three hands tapping, like fingers drumming on a table */}
+        {[0, 1, 2].map((i) => (
+          <motion.span
+            key={i}
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-white/85"
+            animate={reduce ? undefined : { y: [0, -10, 0], rotate: [0, -8, 0] }}
+            transition={{ duration: 0.6, repeat: Infinity, repeatDelay: 0.3, delay: i * 0.15, ease: 'easeInOut' }}
+          >
+            <Hand size={24} strokeWidth={1.75} />
+          </motion.span>
+        ))}
+      </div>
       <div className="flex items-end justify-between">
         <div className="space-y-2">
           <div className="h-7 w-32 animate-pulse rounded-lg bg-fill/[0.14]" />
@@ -497,6 +514,32 @@ function PlayerSkeleton() {
           <div key={w} className="h-11 shrink-0 animate-pulse rounded-xl bg-fill/[0.12]" style={{ width: w }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Stage curtains in the brand blue, as two velvet halves. `opening` draws them aside, `closing`
+ * draws them shut, `closed` just shows them shut. Decoration only.
+ */
+function Curtains({ state }: { state: 'opening' | 'closing' | 'closed' }) {
+  const velvet =
+    'absolute inset-y-0 w-1/2 bg-[repeating-linear-gradient(90deg,#0A3C9E_0px,#0D58E0_18px,#0B47BD_30px,#0A3C9E_40px)] shadow-[inset_0_-30px_40px_-20px_rgba(0,0,0,0.45)]';
+  const open = { left: '-102%', right: '102%' };
+  const from = state === 'opening' ? { left: '0%', right: '0%' } : state === 'closing' ? open : { left: '0%', right: '0%' };
+  const to = state === 'opening' ? open : { left: '0%', right: '0%' };
+  const transition = { duration: state === 'closed' ? 0 : 0.95, ease: [0.65, 0, 0.35, 1] as const, delay: state === 'opening' ? 0.1 : 0 };
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
+      <motion.div className={cn(velvet, 'left-0 origin-left')} initial={{ x: from.left }} animate={{ x: to.left }} transition={transition} />
+      <motion.div className={cn(velvet, 'right-0 origin-right')} initial={{ x: from.right }} animate={{ x: to.right }} transition={transition} />
+      {/* the pelmet along the top, lifted away once the show starts */}
+      <motion.div
+        initial={{ y: state === 'closing' ? '-110%' : '0%' }}
+        animate={{ y: state === 'opening' ? '-110%' : '0%' }}
+        transition={{ ...transition, delay: state === 'opening' ? 0.6 : 0 }}
+        className="absolute inset-x-0 top-0 h-5 bg-[#08349A] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.5)] [mask-image:radial-gradient(14px_10px_at_14px_100%,transparent_98%,black)] [mask-size:28px_100%]"
+      />
     </div>
   );
 }

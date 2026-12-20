@@ -26,6 +26,7 @@ const MAX_CHARS = 2000;
 export function TranslatorComposer({
   text,
   onTextChange,
+  onClear,
   onSubmitText,
   onSubmitAudio,
   loading,
@@ -35,6 +36,8 @@ export function TranslatorComposer({
 }: {
   text: string;
   onTextChange: (value: string) => void;
+  /** The clear button was pressed: the text is already emptied. */
+  onClear?: () => void;
   /** Translate `value` (defaults to the current text). */
   onSubmitText: (value?: string) => void;
   onSubmitAudio: (file: File) => void;
@@ -64,7 +67,7 @@ export function TranslatorComposer({
       />
 
       {mode === 'text' ? (
-        <TextInput text={text} onTextChange={onTextChange} onSubmit={onSubmitText} loading={loading} />
+        <TextInput text={text} onTextChange={onTextChange} onClear={onClear} onSubmit={onSubmitText} loading={loading} />
       ) : (
         <VoiceInput onSubmit={onSubmitAudio} loading={loading} />
       )}
@@ -77,11 +80,13 @@ export function TranslatorComposer({
 function TextInput({
   text,
   onTextChange,
+  onClear,
   onSubmit,
   loading,
 }: {
   text: string;
   onTextChange: (value: string) => void;
+  onClear?: () => void;
   onSubmit: (value?: string) => void;
   loading: boolean;
 }) {
@@ -138,6 +143,7 @@ function TextInput({
               type="button"
               onClick={() => {
                 onTextChange('');
+                onClear?.();
                 ref.current?.focus();
               }}
               aria-label="Clear text"

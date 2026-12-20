@@ -159,6 +159,13 @@ export default function TranslatorPage() {
               <TranslatorComposer
                 text={text}
                 onTextChange={handleTextChange}
+                onClear={() => {
+                  // Clearing the sentence clears its signs too, so the stage curtains close.
+                  translateText.reset();
+                  translateSpeech.reset();
+                  setRestored(null);
+                  setSubmittedText('');
+                }}
                 onSubmitText={handleSubmitText}
                 onSubmitAudio={handleTranslateSpeech}
                 loading={isLoading}
