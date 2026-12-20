@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { HeroDemo } from './hero-demo';
 import { Waves } from './waves';
 import { CountUp, RevealWords } from './motion';
+import { SignWord } from './sign-word';
 import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL } from '../../lib/platform';
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -44,15 +45,18 @@ export function Hero() {
               className="mt-5 text-[clamp(2.5rem,3.4vw+1.25rem,4.5rem)] font-display font-semibold leading-[1] tracking-[-0.02em] [overflow-wrap:anywhere]"
               lastLineClassName="italic font-medium text-[#BFD4FF]"
             />
-            <motion.p
+            {/* A div, not a p: a word's sign pops up inside it. */}
+            <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease, delay: 0.45 }}
               className="mt-6 max-w-xl text-[1.1875rem] leading-[1.55] text-[#DCE7FF]"
             >
-              SignAction plays English text and speech as Indian Sign Language videos, one sign at a time. Words without
-              a sign are spelled letter by letter, so nothing is skipped.
-            </motion.p>
+              SignAction plays <SignWord token="ENGLISH">English</SignWord> text and speech as Indian{' '}
+              <SignWord token="SIGN">Sign</SignWord> <SignWord token="LANGUAGE">Language</SignWord> videos, one sign at
+              a time. <SignWord token="WORDS">Words</SignWord> without a sign are spelled letter by letter, so nothing is
+              skipped.
+            </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
