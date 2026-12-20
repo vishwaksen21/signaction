@@ -10,6 +10,7 @@ import { translateTextOffline } from '../../lib/offline-translate';
 import { useBackToClose } from '../../lib/native';
 import { useSavedSentences } from '../../lib/saved-sentences';
 import { haptic } from '../../lib/haptics';
+import { playFlip } from '../../lib/sounds';
 import { cn } from '../../lib/utils';
 
 type Sheet = 'phrasebook' | 'emergency';
@@ -43,7 +44,7 @@ export function PhraseTools({ onPick }: { onPick: (phrase: string) => void }) {
         />
       </div>
 
-      <FullScreen open={open === 'phrasebook'} title="Phrasebook" onClose={close}>
+      <FullScreen open={open === 'phrasebook'} title="Phrasebook" onClose={close} cover>
         <Phrasebook
           onPick={(phrase) => {
             close();
@@ -103,11 +104,14 @@ function FullScreen({
   open,
   title,
   onClose,
+  cover,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  /** Opens like a little book: a cover swings open over the content first. */
+  cover?: boolean;
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -165,7 +169,10 @@ function FullScreen({
               </button>
             </div>
           </div>
-          <div className="mx-auto max-w-2xl px-4 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)] pt-4">{children}</div>
+          <div className="relative mx-auto max-w-2xl px-4 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)] pt-4 [perspective:1600px]">
+            {children}
+            {cover && !reduce && <BookCover title={title} />}
+          </div>
         </motion.div>
       )}
     </AnimatePresence>,
@@ -319,5 +326,32 @@ function Emergency() {
         })}
       </div>
     </div>
+  );
+}
+
+/** The booklet's cover: it sits over the first page, then swings open from its spine. */
+function BookCover({ title }: { title: string }) {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(playFlip, 280);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (gone) return null;
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ rotateY: 0 }}
+      animate={{ rotateY: -110, opacity: [1, 1, 0] }}
+      transition={{ duration: 0.85, ease: [0.55, 0, 0.3, 1], delay: 0.25, opacity: { duration: 0.85, delay: 0.25, times: [0, 0.75, 1] } }}
+      onAnimationComplete={() => setGone(true)}
+      style={{ transformOrigin: '0% 50%' }}
+      className="pointer-events-none absolute inset-x-4 top-4 flex h-[min(26rem,70dvh)] flex-col items-center justify-center rounded-r-3xl rounded-l-md bg-gradient-to-br from-[#0D58E0] to-[#0738A8] text-white shadow-[12px_18px_40px_-16px_rgba(0,20,70,0.6)]"
+    >
+      {/* spine */}
+      <span className="absolute inset-y-0 left-0 w-4 rounded-l-md bg-black/20" />
+      <span className="absolute inset-3 left-7 rounded-r-2xl border border-white/25" />
+      <span className="font-display text-[2.25rem] font-semibold italic tracking-[-0.02em]">{title}</span>
+      <span className="mt-2 text-footnote font-semibold uppercase tracking-[0.18em] text-white/70">Everyday sentences in signs</span>
+    </motion.div>
   );
 }
