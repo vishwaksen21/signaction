@@ -1,12 +1,14 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useTransform } from 'framer-motion';
 import { Loader2, Mic, Square } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useMicLevel } from '../../hooks/use-mic-level';
 
 /**
- * The big round microphone button. Idle, it breathes softly; while listening it turns red and
- * ripples. Purely presentational: the parent owns recording.
+ * The big round microphone button. Idle, it breathes softly; while listening it turns red, and
+ * on computers its rings grow and shrink with the voice it hears, so you can see it's picking you
+ * up (elsewhere it ripples). The parent owns recording.
  */
 export function MicButton({
   active,
@@ -24,11 +26,20 @@ export function MicButton({
   label: string;
 }) {
   const reduce = useReducedMotion();
+  const { level, measuring } = useMicLevel(active && !disabled);
+  const inner = useTransform(level, [0, 1], [1.05, 1.65]);
+  const outer = useTransform(level, [0, 1], [1.15, 2.05]);
+  const outerOpacity = useTransform(level, [0, 0.05, 1], [0.3, 0.5, 0.85]);
 
   return (
     <div className="relative flex h-28 w-28 items-center justify-center">
       {!reduce && !disabled && !busy && (
-        active ? (
+        active && measuring ? (
+          <>
+            <motion.span aria-hidden="true" style={{ scale: outer, opacity: outerOpacity }} className="absolute h-20 w-20 rounded-full border-2 border-danger" />
+            <motion.span aria-hidden="true" style={{ scale: inner }} className="absolute h-20 w-20 rounded-full bg-danger/25" />
+          </>
+        ) : active ? (
           [0, 1, 2].map((i) => (
             <motion.span
               key={i}
