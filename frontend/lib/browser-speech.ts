@@ -54,6 +54,8 @@ export function createBrowserSpeech(opts: BrowserSpeechOptions): BrowserSpeech {
 
   const make = () => {
     const r = new Ctor();
+    // Final results already passed on in this session. Some browsers send them again.
+    const sent = new Set<number>();
     r.lang = lang;
     r.continuous = continuous;
     r.interimResults = true;
@@ -65,7 +67,8 @@ export function createBrowserSpeech(opts: BrowserSpeechOptions): BrowserSpeech {
         const res = e.results[i];
         const text = String(res[0]?.transcript || '');
         if (res.isFinal) {
-          if (text.trim()) opts.onResult?.(text.trim());
+          if (!sent.has(i) && text.trim()) opts.onResult?.(text.trim());
+          sent.add(i);
         } else {
           interim += text;
         }
@@ -105,11 +108,18 @@ export function createBrowserSpeech(opts: BrowserSpeechOptions): BrowserSpeech {
       rec.start();
     },
     stop() {
+      // Detach first: after stop() the browser still sends a final result for the words the caller
+      // has already kept, which would add them a second time.
       wanted = false;
-      try {
-        rec?.stop();
-      } catch {
-        // already stopped
+      if (rec) {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        try {
+          rec.abort();
+        } catch {
+          // already stopped
+        }
       }
       rec = null;
     },
