@@ -7,9 +7,8 @@ import { useRef } from 'react';
 import { HeroDemo } from './hero-demo';
 import { Waves } from './waves';
 import { RevealWords } from './motion';
-import { SplitFlap } from './split-flap';
 import { SignWord } from './sign-word';
-import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL } from '../../lib/platform';
+import { OFFICIAL_APK_DOWNLOAD_URL } from '../../lib/platform';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -27,7 +26,7 @@ export function Hero() {
         style={{ scale, borderRadius: radius }}
         className="relative overflow-hidden bg-gradient-to-b from-[#0A63FF] via-[#0757E8] to-[#0449C9] text-white"
       >
-        <Waves className="bottom-16 sm:bottom-24" />
+        <Waves className="bottom-0" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-14 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:px-10 lg:pb-20">
           <div className="min-w-0">
             <motion.p
@@ -97,22 +96,7 @@ export function Hero() {
           </motion.div>
         </div>
 
-        <dl className="relative grid grid-cols-1 border-t border-white/15 sm:grid-cols-3">
-          <Stat value={<SplitFlap value="347" />} label="signs in the dictionary" />
-          <Stat value={<SplitFlap value="A–Z" />} label="spelling for names and new words" />
-          <Stat value={<SplitFlap value={OFFICIAL_APK_SIZE_LABEL} />} label="Android app that works offline" />
-        </dl>
       </motion.div>
     </section>
-  );
-}
-
-function Stat({ value, label }: { value: React.ReactNode; label: string }) {
-  return (
-    <div className="flex items-baseline gap-3 border-white/15 px-5 py-5 sm:block sm:border-l sm:px-8 sm:py-7 first:sm:border-l-0 lg:px-10">
-      <dt className="sr-only">{label}</dt>
-      <dd className="text-[2rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.5rem]">{value}</dd>
-      <dd className="text-subhead text-[#DCE7FF] sm:mt-2">{label}</dd>
-    </div>
   );
 }
