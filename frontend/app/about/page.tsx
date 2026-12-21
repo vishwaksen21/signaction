@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, BookOpen, Download, Github, Keyboard, Mic, Plus, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, Keyboard, Mic, Plus, type LucideIcon } from 'lucide-react';
 import { PageHero } from '../../components/site/page-hero';
 import { Reveal, RevealWords } from '../../components/site/motion';
 import { SignWord } from '../../components/site/sign-word';
@@ -272,15 +272,6 @@ export default function AboutPage() {
                     Android app ({OFFICIAL_APK_SIZE_LABEL})
                   </a>
                 )}
-                <a
-                  href="https://github.com/vishwaksen21/signaction"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[3.5rem] max-w-full items-center gap-2 rounded-full px-6 py-2 text-headline text-white ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <Github size={18} className="shrink-0" aria-hidden="true" />
-                  Source code
-                </a>
               </div>
             </Reveal>
           </div>
