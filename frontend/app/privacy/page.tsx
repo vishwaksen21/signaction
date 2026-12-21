@@ -7,7 +7,6 @@ export const metadata: Metadata = {
 };
 
 const UPDATED = '16 December 2026';
-const ISSUES = 'https://github.com/vishwaksen21/signaction/issues';
 
 const SECTIONS: { title: string; body: React.ReactNode }[] = [
   {
@@ -84,16 +83,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: <p>SignAction doesn’t ask for or collect personal information, so it can be used at any age.</p>,
   },
   {
-    title: 'Changes and contact',
-    body: (
-      <p>
-        If this policy changes, this page and its date are updated. Questions? Open an issue on{' '}
-        <a href={ISSUES} target="_blank" rel="noreferrer" className="font-semibold text-accent underline-offset-2 hover:underline">
-          GitHub
-        </a>
-        .
-      </p>
-    ),
+    title: 'Changes',
+    body: <p>If this policy changes, this page and its date are updated.</p>,
   },
 ];
 

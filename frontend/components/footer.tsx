@@ -5,7 +5,7 @@ import { OFFICIAL_APK_DOWNLOAD_URL, OFFICIAL_APK_SIZE_LABEL } from '../lib/platf
 import { RiseIn } from './site/motion';
 import { SoundToggle } from './ui/sound-toggle';
 
-const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: 'Use',
     links: [
@@ -21,7 +21,6 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: '/offline-setup', label: 'Use offline' },
       { href: '/api-status', label: 'Service status' },
       { href: '/privacy', label: 'Privacy' },
-      { href: 'https://github.com/vishwaksen21/signaction', label: 'Source code', external: true },
     ],
   },
 ];
@@ -65,17 +64,10 @@ export function Footer() {
                 <ul className="mt-3">
                   {column.links.map((link) => (
                     <li key={link.href}>
-                      {link.external ? (
-                        <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                          {link.label}
-                          <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" className={arrowClass} />
-                        </a>
-                      ) : (
-                        <Link href={link.href} className={linkClass}>
-                          {link.label}
-                          <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" className={arrowClass} />
-                        </Link>
-                      )}
+                      <Link href={link.href} className={linkClass}>
+                        {link.label}
+                        <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" className={arrowClass} />
+                      </Link>
                     </li>
                   ))}
                 </ul>
