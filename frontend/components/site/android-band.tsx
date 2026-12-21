@@ -14,19 +14,12 @@ const STEPS = [
 
 export function AndroidBand() {
   const reduce = useReducedMotion();
-  // The phones rise up from the bottom edge of the card once, when it comes into view.
-  const rise = (delay: number) => ({
-    initial: reduce ? false : { y: 80, opacity: 0 },
-    whileInView: { y: 0, opacity: 1 },
-    viewport: { once: true, margin: '0px 0px -15% 0px' },
-    transition: { duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] as const },
-  });
 
   return (
     <section id="android" className="px-3 py-3 sm:px-4 sm:py-4">
       <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0A63FF] via-[#0757E8] to-[#032E86] text-white sm:rounded-[2.5rem]">
         <Rings />
-        <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12 lg:px-10 lg:pt-0">
+        <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12 lg:px-10 lg:pt-0">
           <div className="lg:py-16">
             <p className="text-footnote font-bold uppercase tracking-[0.14em] text-[#BFD4FF]">Android app</p>
             <RevealWords
@@ -80,29 +73,28 @@ export function AndroidBand() {
                   </motion.span>
                   Download for Android
                 </motion.a>
-                <p className="max-w-[17rem] text-footnote leading-snug text-[#BFD4FF]">
-                  Android 7.0 or newer. If an older version is installed, uninstall it first.
+                <p className="max-w-[20rem] text-footnote leading-snug text-[#BFD4FF]">
+                  Android 7.0 or newer. If an older version of SignAction is installed, uninstall it first.
                 </p>
               </div>
             </Reveal>
           </div>
 
-          {/* Two phones standing side by side, cut off by the bottom edge of the card. */}
-          <div className="relative mx-auto h-[19rem] w-full max-w-[22rem] self-end sm:h-[22rem] lg:mt-16 lg:h-[26rem] lg:max-w-none">
-            <motion.div {...rise(0.15)} className="absolute right-0 top-10 w-[46%]">
-              <Screenshot
-                name="settings"
-                alt="Android app settings: translating text and recognising speech both happen on the phone."
-                sizes="(min-width: 1024px) 11.5rem, 45vw"
-                onBlue
-              />
-            </motion.div>
-            <motion.div {...rise(0)} className="absolute left-0 top-0 w-[50%]">
+          {/* One Android phone, upright and whole, beside the text. */}
+          <div className="flex justify-center pb-12 lg:py-14">
+            <motion.div
+              initial={reduce ? false : { y: 40, opacity: 0 }}
+              whileInView={{ y: 0, opacity: 1 }}
+              viewport={{ once: true, margin: '0px 0px -15% 0px' }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="w-[min(62vw,15rem)]"
+            >
               <Screenshot
                 name="translate"
                 alt="Translate in the Android app, playing a sentence in signs."
-                sizes="(min-width: 1024px) 13rem, 50vw"
+                sizes="(min-width: 1024px) 15rem, 62vw"
                 onBlue
+                android
               />
             </motion.div>
           </div>
